@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ShoppingCart } from "lucide-react";
+import { LogOut, ShoppingCart } from "lucide-react";
+import { logoutAction } from "@/app/actions/auth";
 import { getCurrentUser } from "@/lib/session";
 import { getCartCount } from "@/lib/cart";
 import { HOME_BY_ROLE } from "@/lib/constants";
@@ -38,7 +39,7 @@ export async function Header() {
           )}
 
           {user ? (
-            <div className="hidden lg:block">
+            <div className="hidden items-center gap-2 lg:flex">
               {user.role === "CUSTOMER" ? (
                 <AccountMenu name={user.name} image={user.image} />
               ) : (
@@ -46,6 +47,14 @@ export async function Header() {
                   Trang quản lý
                 </Link>
               )}
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl px-3 text-[15px] font-medium text-slate-600 hover:bg-red-50 hover:text-red-600"
+                >
+                  <LogOut className="h-5 w-5" aria-hidden /> Đăng xuất
+                </button>
+              </form>
             </div>
           ) : (
             <div className="hidden items-center gap-2 lg:flex">

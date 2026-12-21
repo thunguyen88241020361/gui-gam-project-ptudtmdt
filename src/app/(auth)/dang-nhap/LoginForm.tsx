@@ -31,7 +31,7 @@ export function LoginForm({ callbackUrl }: { callbackUrl: string }) {
         <Field label="Mật khẩu" htmlFor="password" required>
           <div className="relative">
             <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-blue-600" aria-hidden />
-            <Input id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" required className="px-11" />
+            <Input id="password" name="password" type={show ? "text" : "password"} autoComplete="current-password" required className="pl-11 pr-12" />
             <button
               type="button"
               onClick={() => setShow((s) => !s)}

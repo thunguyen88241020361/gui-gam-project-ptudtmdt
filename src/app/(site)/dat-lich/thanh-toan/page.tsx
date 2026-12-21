@@ -24,7 +24,7 @@ export default async function CheckoutPage() {
   ]);
 
   const summary = (
-    <div className="card shadow-booking lg:sticky lg:top-24">
+    <div className="card shadow-booking">
       <h2 className="h3">Đơn của bạn</h2>
       <p className="mt-1 text-sm text-slate-600">{cart.provider!.name}</p>
       <ul className="mt-4 space-y-3">

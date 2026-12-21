@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 export type ButtonVariant = "cta" | "primary" | "secondary" | "ghost" | "danger" | "dangerSolid" | "success";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] transition-colors disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap [&_svg]:shrink-0 rounded-[10px] transition-colors disabled:pointer-events-none disabled:opacity-40 aria-disabled:pointer-events-none aria-disabled:opacity-40";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   cta: "min-h-[50px] bg-gradient-to-b from-blue-500 to-blue-700 px-5 text-base font-bold text-white shadow-cta hover:from-blue-600 hover:to-blue-800",

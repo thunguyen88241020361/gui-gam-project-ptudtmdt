@@ -98,7 +98,7 @@ export function CheckoutForm({
         </section>
       </div>
 
-      <aside className="space-y-4">
+      <aside className="space-y-4 lg:sticky lg:top-24 lg:-m-2 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:p-2">
         {summary}
         <div className="card">
           <label className="flex items-start gap-3 text-sm">

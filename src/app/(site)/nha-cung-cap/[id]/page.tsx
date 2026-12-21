@@ -203,8 +203,8 @@ export default async function ProviderDetailPage({ params }: { params: Promise<{
           </div>
 
           {/* Cột phải */}
-          <aside className="space-y-4">
-            <div className="card shadow-booking lg:sticky lg:top-24">
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+            <div className="card shadow-booking">
               <h2 className="h3">Đặt lịch với {provider.name.split(" - ")[0]}</h2>
               <p className="mt-2 text-sm text-slate-600">Chọn gói, ngày giờ và nhân viên. Thanh toán toàn bộ qua VNPay khi đặt.</p>
               <ButtonLink href={`/dat-lich?don-vi=${provider.id}`} className="mt-4 w-full">
