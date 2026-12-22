@@ -44,7 +44,7 @@ async function loadCalendars(
   caregiverIds: string[],
   from: Date,
   to: Date,
-  opts: { customerId?: string; excludeCartItemId?: string; bufferMinutes: number },
+  opts: { customerId?: string; excludeCartItemId?: string; excludeBookingId?: string; bufferMinutes: number },
 ): Promise<CaregiverCalendar[]> {
   if (caregiverIds.length === 0) return [];
   const [windows, bookings, cartItems] = await Promise.all([
@@ -53,6 +53,7 @@ async function loadCalendars(
       where: {
         caregiverId: { in: caregiverIds },
         status: { in: ACTIVE_BOOKING_STATUSES },
+        ...(opts.excludeBookingId ? { id: { not: opts.excludeBookingId } } : {}),
         startAt: { lt: to },
         blockedUntil: { gt: from },
       },
@@ -112,6 +113,8 @@ export type SlotCheckInput = {
   quantity: number;
   customerId?: string;
   excludeCartItemId?: string;
+  /** Đối tác chọn nhân viên cho lịch đặt có sẵn: bỏ qua bước 1 và không tính chính lịch đặt đó là bận */
+  existingBookingId?: string;
 };
 
 export type SlotCheckResult = { ok: true; endAt: Date; blockedUntil: Date } | { ok: false; error: string };
@@ -123,11 +126,11 @@ export async function checkSlot(input: SlotCheckInput): Promise<SlotCheckResult>
   const now = Date.now();
   const { service, startAt, quantity } = input;
 
-  // Bước 1: thời gian hợp lệ
-  if (startAt.getTime() < now + settings["booking.min_lead_hours"] * 3_600_000) {
+  // Bước 1: thời gian hợp lệ (không áp dụng khi đối tác phân công cho lịch đặt đã có)
+  if (!input.existingBookingId && startAt.getTime() < now + settings["booking.min_lead_hours"] * 3_600_000) {
     return { ok: false, error: `Lịch cần bắt đầu sau thời điểm đặt ít nhất ${settings["booking.min_lead_hours"]} giờ.` };
   }
-  if (startAt.getTime() > now + settings["booking.max_advance_days"] * 86_400_000) {
+  if (!input.existingBookingId && startAt.getTime() > now + settings["booking.max_advance_days"] * 86_400_000) {
     return { ok: false, error: `Chỉ đặt trước tối đa ${settings["booking.max_advance_days"]} ngày.` };
   }
   const endAt = computeEndAt(startAt, service.pricingUnit, quantity, service.durationMinutes);
@@ -144,6 +147,7 @@ export async function checkSlot(input: SlotCheckInput): Promise<SlotCheckResult>
   const [cal] = await loadCalendars([input.caregiverId], startAt, blockedUntil, {
     customerId: input.customerId,
     excludeCartItemId: input.excludeCartItemId,
+    excludeBookingId: input.existingBookingId,
     bufferMinutes: settings["booking.buffer_minutes"],
   });
   if (service.pricingUnit !== "MONTH" && !fitsWeeklyWindow(cal.windows, startAt, endAt)) {
@@ -204,4 +208,32 @@ export async function getSlots(input: {
     const available = calendars.some((c) => isCaregiverFree(c, input.service.pricingUnit, start, end, blocked));
     return { time, available };
   });
+}
+
+/**
+ * Nhân viên đối tác có thể phân công cho 1 lịch đặt (PROJECT_SPEC 7.4 bước 6):
+ * thuộc đơn vị, ACTIVE, làm được gói, còn trống trong khung giờ của lịch đặt.
+ */
+export async function getAssignableCaregivers(booking: {
+  id: string;
+  providerId: string;
+  serviceId: string;
+  pricingUnit: string;
+  startAt: Date;
+  endAt: Date;
+}) {
+  const settings = await getSettings();
+  const service: SlotService = {
+    id: booking.serviceId,
+    providerId: booking.providerId,
+    pricingUnit: booking.pricingUnit,
+    durationMinutes: null,
+  };
+  const ids = await qualifiedCaregiverIds(service);
+  const blockedUntil = new Date(booking.endAt.getTime() + settings["booking.buffer_minutes"] * 60_000);
+  const calendars = await loadCalendars(ids, booking.startAt, blockedUntil, {
+    excludeBookingId: booking.id,
+    bufferMinutes: settings["booking.buffer_minutes"],
+  });
+  return calendars.filter((c) => isCaregiverFree(c, booking.pricingUnit, booking.startAt, booking.endAt, blockedUntil)).map((c) => c.id);
 }
