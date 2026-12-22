@@ -110,12 +110,14 @@ src/
   app/doi-tac/         khu vực đối tác (08.x), layout có sidebar
   app/admin/           khu vực admin (07.x), layout có sidebar
   app/api/             Auth.js, địa chỉ hành chính, VNPay IPN
-  actions/             server actions (giỏ hàng, thanh toán, lịch đặt, tài khoản…)
-  components/          ui/, layout/, provider/, booking/
+  actions/             server actions (giỏ hàng, thanh toán, lịch đặt, tài khoản, đối tác, admin)
+  components/          ui/, layout/, provider/, booking/, form/ (ActionForm, ConfirmAction), charts/, payout/
   lib/                 nghiệp vụ dùng chung: giá, lịch rảnh, trạng thái, VNPay, cài đặt hệ thống
   proxy.ts             chặn truy cập theo vai trò
 ```
 
 - **Trang tĩnh** (giới thiệu, hỏi đáp, cẩm nang, chính sách…) đã có URL và layout; sửa nội dung ở `src/app/(site)/<url>/page.tsx`, ví dụ `src/app/(site)/hoi-dap/page.tsx`.
-- **Khu vực đối tác và admin** hiện là trang chờ; làm tiếp trong `src/app/doi-tac/...` và `src/app/admin/...`, dùng lại `getBookings`, `changeBookingStatus` (`src/lib/bookings.ts`), `canTransition` (`src/lib/booking-status.ts`) và các component `BookingStatusBadge`, `BookingStatusTabs`, `BookingSummary`.
+- **Khu vực đối tác** (08.2–08.6) và **admin** (07.1–07.8) đã có đủ chức năng. Form quản lý dùng `ActionForm` / `ConfirmAction` (`src/components/form/ActionForm.tsx`); server action ở `src/app/actions/provider.ts` và `src/app/actions/admin.ts`, luôn kiểm tra quyền bằng `getProviderOrNull()` / `getAdminOrNull()`.
+- **Kỳ đối soát** được lập tự động khi mở trang đối soát (`generatePayouts()` trong `src/lib/payouts.ts`, PROJECT_SPEC 7.11). **Hoàn tiền** do admin ghi nhận ở trang chi tiết đơn (`recordRefund()` trong `src/lib/refund.ts`).
+- Lịch đặt mẫu ở trạng thái *Chờ xác nhận* tự chuyển *Bị từ chối* khi quá 24 giờ kể từ lúc thanh toán; muốn thử nút xác nhận của đối tác thì tạo đơn mới bằng tài khoản khách rồi thanh toán.
 - Các tham số (hạn thanh toán 15 phút, hạn xác nhận 24 giờ, mức hoàn tiền…) đọc từ bảng `system_settings` qua `getSettings()`, không ghi cố định trong code.
