@@ -92,6 +92,8 @@ export function MobileMenu({ user }: { user: { name: string; role: Role } | null
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
+  // Đăng xuất/đăng nhập xong thì đóng menu (kể cả khi vẫn ở cùng trang)
+  useEffect(() => setOpen(false), [user?.name, user?.role]);
 
   return (
     <div className="lg:hidden">
@@ -106,7 +108,7 @@ export function MobileMenu({ user }: { user: { name: string; role: Role } | null
       {open && (
         <div className="fixed inset-0 z-50">
           <div className="absolute inset-0 bg-slate-900/50" onClick={() => setOpen(false)} aria-hidden />
-          <div className="absolute right-0 top-0 flex h-full w-[300px] max-w-[85%] flex-col bg-white p-4 shadow-modal">
+          <div className="absolute right-0 top-0 flex h-full w-[300px] max-w-[85%] flex-col overflow-y-auto bg-white p-4 shadow-modal">
             <div className="flex items-center justify-between">
               <span className="text-lg font-bold text-slate-900">{user ? user.name : "Menu"}</span>
               <button
@@ -139,15 +141,16 @@ export function MobileMenu({ user }: { user: { name: string; role: Role } | null
                   Trang quản lý
                 </Link>
               )}
-            </nav>
-            <div className="mt-auto flex flex-col gap-2">
-              {user ? (
-                <form action={logoutAction}>
-                  <button type="submit" className={buttonClass("danger", "w-full")}>
+              {user && (
+                <form action={logoutAction} className="mt-1 border-t border-slate-200 pt-1">
+                  <button type="submit" className="flex w-full items-center gap-2 rounded-xl px-3 py-3 text-left text-[15px] font-medium text-red-600 hover:bg-red-50">
                     <LogOut className="h-5 w-5" aria-hidden /> Đăng xuất
                   </button>
                 </form>
-              ) : (
+              )}
+            </nav>
+            {!user && (
+              <div className="mt-auto flex flex-col gap-2 pt-4">
                 <>
                   <Link href="/dang-nhap" className={buttonClass("secondary", "w-full")}>
                     Đăng nhập
@@ -159,8 +162,8 @@ export function MobileMenu({ user }: { user: { name: string; role: Role } | null
                     Trở thành đối tác
                   </Link>
                 </>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         </div>
       )}

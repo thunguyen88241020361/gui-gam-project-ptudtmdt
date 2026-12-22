@@ -47,6 +47,7 @@ export async function Header() {
                   Trang quản lý
                 </Link>
               )}
+              {user.role !== "CUSTOMER" && (
               <form action={logoutAction}>
                 <button
                   type="submit"
@@ -55,6 +56,7 @@ export async function Header() {
                   <LogOut className="h-5 w-5" aria-hidden /> Đăng xuất
                 </button>
               </form>
+              )}
             </div>
           ) : (
             <div className="hidden items-center gap-2 lg:flex">
