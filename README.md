@@ -17,7 +17,7 @@
 | Figma | https://www.figma.com/design/o3wgXdbbUehoM0Jx6kdky0 |
 
 ## Công nghệ
-Next.js (App Router, TypeScript) · Tailwind CSS · lucide-react · PostgreSQL (Neon) · Prisma · Auth.js · VNPay sandbox · Vercel.
+Next.js (App Router, TypeScript) · Tailwind CSS · lucide-react · PostgreSQL (Supabase) · Prisma · Auth.js · VNPay sandbox · Vercel.
 
 ## Cài đặt và chạy thử
 Yêu cầu: Git, Node.js bản LTS (20 trở lên).
@@ -26,25 +26,43 @@ Yêu cầu: Git, Node.js bản LTS (20 trở lên).
 git clone https://github.com/thunguyen88241020361/gui-gam-project-ptudtmdt.git
 cd gui-gam-project-ptudtmdt
 npm install
-cp .env.example .env      # rồi điền các biến bên dưới
+cp .env.example .env      # rồi điền các biến bên dưới (chuỗi kết nối do trưởng nhóm gửi riêng)
 npx prisma generate
-npx prisma migrate deploy # tạo bảng (khi database còn trống hoặc có migration mới)
-npx prisma db seed        # XÓA dữ liệu cũ rồi nạp dữ liệu mẫu — chỉ chạy trên database dev
 npm run dev               # mở http://localhost:3000
 ```
+
+Cả nhóm dùng **chung một database Supabase** đã có sẵn bảng và dữ liệu mẫu, nên thành viên chỉ cần các lệnh trên. Hai lệnh `npx prisma migrate deploy` và `npm run db:seed` **chỉ trưởng nhóm chạy** (xem mục *Database Supabase*), vì seed xóa toàn bộ dữ liệu của mọi người.
 
 Nếu `npm install` báo script cài đặt bị chặn (npm 11), chạy `npm install-scripts approve` rồi `npm rebuild`.
 
 ### Biến môi trường (`.env`)
 | Biến | Ý nghĩa |
 |---|---|
-| `DATABASE_URL` | Chuỗi kết nối Neon **có pooler** (`...-pooler...`) |
-| `DIRECT_URL` | Chuỗi kết nối Neon **không pooler**, Prisma dùng khi chạy migrate |
-| `AUTH_SECRET` | Chuỗi ngẫu nhiên, tạo bằng `npx auth secret` |
-| `AUTH_URL`, `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` khi chạy máy, tên miền Vercel khi deploy |
-| `VNP_TMN_CODE`, `VNP_HASH_SECRET`, `VNP_URL` | Khóa VNPay sandbox (trưởng nhóm cung cấp riêng) |
+| `DATABASE_URL` | Supabase **Transaction pooler** (cổng 6543), thêm `?pgbouncer=true&connection_limit=1` |
+| `DIRECT_URL` | Supabase **Session pooler** (cổng 5432), Prisma dùng khi chạy migrate |
+| `AUTH_SECRET` | Chuỗi ngẫu nhiên, mỗi người tự tạo bằng `npx auth secret` |
+| `AUTH_URL` | `http://localhost:3000` khi chạy máy; **không đặt** trên Vercel |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` khi chạy máy, `https://<tên-project>.vercel.app` trên Vercel |
+| `VNP_TMN_CODE`, `VNP_HASH_SECRET`, `VNP_URL` | Khóa VNPay sandbox (gửi riêng, để trống thì dùng nút giả lập) |
 
-Không commit file `.env`, không dán chuỗi kết nối hay khóa vào code.
+Không commit file `.env`, không dán chuỗi kết nối hay khóa vào code, không gửi lên nhóm chat đông người.
+
+### Database Supabase (trưởng nhóm làm một lần)
+1. Tạo project Supabase, vùng **Singapore**. Vào **Settings → Data API**, **tắt Data API** (web dùng Prisma, không dùng API này; để bật thì người ngoài có thể đọc bảng qua REST).
+2. Bấm **Connect**, lấy chuỗi Transaction pooler (6543) cho `DATABASE_URL` và Session pooler (5432) cho `DIRECT_URL`, dán vào `.env`.
+3. Chạy `npx prisma migrate deploy` (tạo 20 bảng, gồm extension `btree_gist`, `pgcrypto`) rồi `npm run db:seed`.
+4. Gửi 2 chuỗi kết nối cho từng thành viên qua tin nhắn riêng.
+
+Lưu ý:
+- Gói miễn phí **tạm dừng project sau 7 ngày** không dùng; mở dashboard Supabase để bật lại.
+- Ngày giờ trong dữ liệu mẫu tính theo lúc chạy seed. **Chạy lại `npm run db:seed` vào sáng hôm thuyết trình** để có lịch hẹn sắp tới, flash sale và đơn chờ xác nhận còn mới.
+- Sau khi bảo vệ xong, đổi mật khẩu database.
+
+### Deploy lên Vercel
+1. Import repo vào Vercel. **Settings → Git → Production Branch**: chọn nhánh chạy thật. **Settings → Functions → Region**: chọn **Singapore (sin1)** cho gần database.
+2. Thêm biến môi trường: `DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET` (tạo khóa mới), `NEXT_PUBLIC_SITE_URL`, `VNP_TMN_CODE`, `VNP_HASH_SECRET`, `VNP_URL`. Không đặt `AUTH_URL`.
+3. Deploy (lệnh build đã gồm `prisma generate`). Đổi `NEXT_PUBLIC_SITE_URL` thì phải Redeploy vì biến này được gắn lúc build.
+4. Khai báo IPN URL với VNPay sandbox: `https://<tên-project>.vercel.app/api/vnpay/ipn`.
 
 ### Tài khoản demo
 Mật khẩu chung: `Demo@123`.
@@ -61,8 +79,15 @@ Mật khẩu chung: `Demo@123`.
 Mã giảm giá mẫu: `CHAOBAN50K`, `GIAM10`, `TAMAN20` (chỉ Tâm An), `THANG12`, `HETHAN` (đã hết hạn).
 
 ### Thanh toán VNPay
-- Kết quả thanh toán chỉ ghi nhận qua IPN `GET /api/vnpay/ipn`. Trên VNPay sandbox khai báo IPN URL là `<tên miền>/api/vnpay/ipn` (máy local không nhận được IPN, cần deploy hoặc dùng tunnel).
-- Khi chạy `npm run dev`, trang `/dat-lich/thanh-cong` có nút **Giả lập thanh toán thành công / thất bại** để thử luồng mà không cần VNPay. Nút này không có trên bản production.
+Kết quả thanh toán chỉ ghi nhận qua IPN `GET /api/vnpay/ipn` (máy chủ VNPay gọi về). VNPay không gọi được về `localhost`, nên có 3 trường hợp:
+
+| Trường hợp | Khi bấm Thanh toán |
+|---|---|
+| Chạy máy, **chưa có** khóa VNPay | Đi thẳng tới trang kết quả, bấm **Giả lập thanh toán thành công / thất bại** |
+| Chạy máy, **có** khóa VNPay | Mở trang VNPay sandbox thật, trả bằng thẻ test, quay về trang kết quả *Đang xác nhận thanh toán*. Nếu bản Vercel đang chạy cùng database thì IPN về Vercel và tải lại trang là thấy thành công; nếu không, bấm nút giả lập |
+| Trên Vercel | VNPay gọi IPN, trang kết quả hiện thành công ngay |
+
+Nút giả lập đi qua đúng hàm ghi nhận thanh toán của IPN và chỉ có khi chạy `npm run dev`, không có trên bản production.
 
 ### Lệnh hay dùng
 | Lệnh | Việc |
