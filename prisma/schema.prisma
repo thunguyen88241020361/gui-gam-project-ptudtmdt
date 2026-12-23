@@ -1,0 +1,542 @@
+// Gửi Gắm · Prisma schema theo ERD bản A (docs/spec-A-day-du/ERD.dbml), 20 bảng.
+// Quy ước: bảng snake_case số nhiều, model PascalCase số ít, cột camelCase ↔ snake_case qua @map.
+// Giá trị trạng thái/loại: varchar viết HOA + CHECK (khai báo trong migration SQL), không dùng enum PostgreSQL.
+// Tiền: số nguyên VND.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_URL")
+  extensions = [btree_gist, pgcrypto]
+}
+
+// ===================== A. TÀI KHOẢN & ĐỊA CHỈ =====================
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash")
+  fullName     String   @map("full_name") @db.VarChar(120)
+  phone        String?  @db.VarChar(20)
+  avatarUrl    String?  @map("avatar_url")
+  /// CUSTOMER | PROVIDER | ADMIN
+  role         String   @db.VarChar(20)
+  /// ACTIVE | LOCKED
+  status       String   @default("ACTIVE") @db.VarChar(20)
+  lockedReason String?  @map("locked_reason")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider          Provider?              @relation("ProviderOwner")
+  approvedProviders Provider[]             @relation("ProviderApprovedBy")
+  cartItems         CartItem[]
+  orders            Order[]
+  bookings          Booking[]              @relation("BookingCustomer")
+  cancelledBookings Booking[]              @relation("BookingCancelledBy")
+  statusChanges     BookingStatusHistory[]
+  vouchersCreated   Voucher[]
+  reviews           Review[]
+  wishlists         Wishlist[]
+  payoutsPaid       ProviderPayout[]
+
+  @@map("users")
+}
+
+model AdministrativeUnit {
+  code       String  @id @db.VarChar(10)
+  name       String  @db.VarChar(100)
+  /// PROVINCE | DISTRICT | WARD
+  level      String  @db.VarChar(20)
+  parentCode String? @map("parent_code") @db.VarChar(10)
+
+  parent           AdministrativeUnit?   @relation("AdminUnitTree", fields: [parentCode], references: [code])
+  children         AdministrativeUnit[]  @relation("AdminUnitTree")
+  providers        Provider[]
+  serviceAreas     ProviderServiceArea[]
+  ordersByProvince Order[]               @relation("OrderProvince")
+  ordersByDistrict Order[]               @relation("OrderDistrict")
+  ordersByWard     Order[]               @relation("OrderWard")
+
+  @@index([parentCode])
+  @@map("administrative_units")
+}
+
+// ===================== B. ĐƠN VỊ & DỊCH VỤ =====================
+
+model Provider {
+  id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerUserId           String    @unique @map("owner_user_id") @db.Uuid
+  name                  String    @db.VarChar(150)
+  slug                  String?   @unique @db.VarChar(170)
+  logoUrl               String?   @map("logo_url")
+  coverImageUrl         String?   @map("cover_image_url")
+  description           String?
+  phone                 String?   @db.VarChar(20)
+  email                 String?   @db.VarChar(255)
+  headOfficeAddress     String?   @map("head_office_address") @db.VarChar(255)
+  provinceCode          String?   @map("province_code") @db.VarChar(10)
+  cancellationPolicy    String?   @map("cancellation_policy")
+  hasInsurance          Boolean   @default(false) @map("has_insurance")
+  bankName              String?   @map("bank_name") @db.VarChar(100)
+  bankAccountNumber     String?   @map("bank_account_number") @db.VarChar(30)
+  bankAccountName       String?   @map("bank_account_name") @db.VarChar(120)
+  /// PENDING | APPROVED | REJECTED
+  status                String    @default("PENDING") @db.VarChar(20)
+  rejectionReason       String?   @map("rejection_reason")
+  approvedAt            DateTime? @map("approved_at") @db.Timestamptz(6)
+  approvedBy            String?   @map("approved_by") @db.Uuid
+  ratingAvg             Decimal   @default(0) @map("rating_avg") @db.Decimal(2, 1)
+  ratingCount           Int       @default(0) @map("rating_count")
+  completedBookingCount Int       @default(0) @map("completed_booking_count")
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner           User                  @relation("ProviderOwner", fields: [ownerUserId], references: [id])
+  approver        User?                 @relation("ProviderApprovedBy", fields: [approvedBy], references: [id])
+  province        AdministrativeUnit?   @relation(fields: [provinceCode], references: [code])
+  serviceAreas    ProviderServiceArea[]
+  services        Service[]
+  caregivers      Caregiver[]
+  cartItems       CartItem[]
+  orders          Order[]
+  bookings        Booking[]
+  commissionRules CommissionRule[]
+  payouts         ProviderPayout[]
+  vouchers        Voucher[]
+  reviews         Review[]
+  wishlists       Wishlist[]
+
+  @@index([status])
+  @@map("providers")
+}
+
+model ProviderServiceArea {
+  id         String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerId String @map("provider_id") @db.Uuid
+  areaCode   String @map("area_code") @db.VarChar(10)
+
+  provider Provider           @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  area     AdministrativeUnit @relation(fields: [areaCode], references: [code])
+
+  @@unique([providerId, areaCode])
+  @@index([areaCode])
+  @@map("provider_service_areas")
+}
+
+model ServiceCategory {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String   @db.VarChar(100)
+  slug        String   @unique @db.VarChar(120)
+  description String?
+  iconUrl     String?  @map("icon_url")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  services        Service[]
+  commissionRules CommissionRule[]
+
+  @@map("service_categories")
+}
+
+model Service {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerId       String    @map("provider_id") @db.Uuid
+  categoryId       String    @map("category_id") @db.Uuid
+  name             String    @db.VarChar(150)
+  description      String?
+  imageUrl         String?   @map("image_url")
+  includedFeatures String[]  @default([]) @map("included_features")
+  /// HOUR | SESSION | VISIT | MONTH
+  pricingUnit      String    @map("pricing_unit") @db.VarChar(20)
+  price            Int
+  durationMinutes  Int?      @map("duration_minutes")
+  minQuantity      Int       @default(1) @map("min_quantity") @db.SmallInt
+  maxQuantity      Int?      @map("max_quantity") @db.SmallInt
+  salePrice        Int?      @map("sale_price")
+  saleStartsAt     DateTime? @map("sale_starts_at") @db.Timestamptz(6)
+  saleEndsAt       DateTime? @map("sale_ends_at") @db.Timestamptz(6)
+  isFlashSale      Boolean   @default(false) @map("is_flash_sale")
+  soldCount        Int       @default(0) @map("sold_count")
+  /// ACTIVE | HIDDEN
+  status           String    @default("ACTIVE") @db.VarChar(20)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider   Provider           @relation(fields: [providerId], references: [id])
+  category   ServiceCategory    @relation(fields: [categoryId], references: [id])
+  caregivers CaregiverService[]
+  cartItems  CartItem[]
+  bookings   Booking[]
+
+  @@index([providerId])
+  @@index([categoryId])
+  @@map("services")
+}
+
+// ===================== C. NHÂN VIÊN CHĂM SÓC =====================
+
+model Caregiver {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerId      String   @map("provider_id") @db.Uuid
+  fullName        String   @map("full_name") @db.VarChar(120)
+  avatarUrl       String?  @map("avatar_url")
+  /// MALE | FEMALE | OTHER
+  gender          String   @db.VarChar(10)
+  birthYear       Int?     @map("birth_year") @db.SmallInt
+  yearsExperience Int      @default(0) @map("years_experience") @db.SmallInt
+  bio             String?
+  skills          String[] @default([])
+  certificates    String[] @default([])
+  /// Chỉ hiện cho khách có lịch đặt đã xác nhận với nhân viên này
+  phone           String?  @db.VarChar(20)
+  /// ACTIVE | INACTIVE
+  status          String   @default("ACTIVE") @db.VarChar(20)
+  ratingAvg       Decimal  @default(0) @map("rating_avg") @db.Decimal(2, 1)
+  ratingCount     Int      @default(0) @map("rating_count")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider     Provider                      @relation(fields: [providerId], references: [id])
+  services     CaregiverService[]
+  availability CaregiverWeeklyAvailability[]
+  cartItems    CartItem[]
+  bookings     Booking[]
+  reviews      Review[]
+
+  @@index([providerId])
+  @@map("caregivers")
+}
+
+model CaregiverService {
+  caregiverId String @map("caregiver_id") @db.Uuid
+  serviceId   String @map("service_id") @db.Uuid
+
+  caregiver Caregiver @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+  service   Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([caregiverId, serviceId])
+  @@map("caregiver_services")
+}
+
+model CaregiverWeeklyAvailability {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caregiverId String   @map("caregiver_id") @db.Uuid
+  /// 0 = Chủ nhật, 1 = Thứ hai … 6 = Thứ bảy
+  weekday     Int      @db.SmallInt
+  /// Giờ Việt Nam
+  startTime   DateTime @map("start_time") @db.Time(0)
+  endTime     DateTime @map("end_time") @db.Time(0)
+
+  caregiver Caregiver @relation(fields: [caregiverId], references: [id], onDelete: Cascade)
+
+  @@index([caregiverId, weekday])
+  @@map("caregiver_weekly_availability")
+}
+
+// ===================== D. GIỎ HÀNG, ĐƠN & LỊCH ĐẶT =====================
+
+model CartItem {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  customerId  String   @map("customer_id") @db.Uuid
+  providerId  String   @map("provider_id") @db.Uuid
+  serviceId   String   @map("service_id") @db.Uuid
+  /// null = để đơn vị phân công
+  caregiverId String?  @map("caregiver_id") @db.Uuid
+  startAt     DateTime @map("start_at") @db.Timestamptz(6)
+  quantity    Int      @default(1) @db.SmallInt
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  customer  User       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  provider  Provider   @relation(fields: [providerId], references: [id])
+  service   Service    @relation(fields: [serviceId], references: [id])
+  caregiver Caregiver? @relation(fields: [caregiverId], references: [id])
+
+  @@index([customerId])
+  @@map("cart_items")
+}
+
+model Order {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderCode               String    @unique @map("order_code") @db.VarChar(20)
+  customerId              String    @map("customer_id") @db.Uuid
+  providerId              String    @map("provider_id") @db.Uuid
+  /// UNPAID | PAID | EXPIRED | PARTIALLY_REFUNDED | REFUNDED
+  paymentStatus           String    @default("UNPAID") @map("payment_status") @db.VarChar(30)
+  recipientName           String    @map("recipient_name") @db.VarChar(120)
+  recipientBirthYear      Int?      @map("recipient_birth_year") @db.SmallInt
+  recipientGender         String?   @map("recipient_gender") @db.VarChar(10)
+  /// INDEPENDENT | ASSISTED | BEDRIDDEN
+  recipientMobilityLevel  String?   @map("recipient_mobility_level") @db.VarChar(20)
+  recipientMedicalNotes   String?   @map("recipient_medical_notes")
+  provinceCode            String    @map("province_code") @db.VarChar(10)
+  districtCode            String?   @map("district_code") @db.VarChar(10)
+  wardCode                String    @map("ward_code") @db.VarChar(10)
+  streetAddress           String    @map("street_address") @db.VarChar(255)
+  fullAddress             String    @map("full_address")
+  contactName             String    @map("contact_name") @db.VarChar(120)
+  contactPhone            String    @map("contact_phone") @db.VarChar(20)
+  customerNote            String?   @map("customer_note")
+  listAmount              Int       @map("list_amount")
+  saleDiscountAmount      Int       @default(0) @map("sale_discount_amount")
+  voucherId               String?   @map("voucher_id") @db.Uuid
+  voucherCode             String?   @map("voucher_code") @db.VarChar(50)
+  voucherDiscountAmount   Int       @default(0) @map("voucher_discount_amount")
+  totalAmount             Int       @map("total_amount")
+  freeCancelHours         Int       @map("free_cancel_hours") @db.SmallInt
+  lateCancelRefundPercent Int       @map("late_cancel_refund_percent") @db.SmallInt
+  paymentExpiresAt        DateTime  @map("payment_expires_at") @db.Timestamptz(6)
+  paidAt                  DateTime? @map("paid_at") @db.Timestamptz(6)
+  refundedAmount          Int       @default(0) @map("refunded_amount")
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  customer User                @relation(fields: [customerId], references: [id])
+  provider Provider            @relation(fields: [providerId], references: [id])
+  province AdministrativeUnit  @relation("OrderProvince", fields: [provinceCode], references: [code])
+  district AdministrativeUnit? @relation("OrderDistrict", fields: [districtCode], references: [code])
+  ward     AdministrativeUnit  @relation("OrderWard", fields: [wardCode], references: [code])
+  voucher  Voucher?            @relation(fields: [voucherId], references: [id])
+  bookings Booking[]
+  payments Payment[]
+
+  @@index([customerId])
+  @@index([providerId])
+  @@index([paymentStatus, paymentExpiresAt])
+  @@map("orders")
+}
+
+model Booking {
+  id                    String                    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bookingCode           String                    @unique @map("booking_code") @db.VarChar(24)
+  orderId               String                    @map("order_id") @db.Uuid
+  customerId            String                    @map("customer_id") @db.Uuid
+  providerId            String                    @map("provider_id") @db.Uuid
+  serviceId             String                    @map("service_id") @db.Uuid
+  caregiverId           String?                   @map("caregiver_id") @db.Uuid
+  serviceName           String                    @map("service_name") @db.VarChar(150)
+  pricingUnit           String                    @map("pricing_unit") @db.VarChar(20)
+  listUnitPrice         Int                       @map("list_unit_price")
+  unitPrice             Int                       @map("unit_price")
+  quantity              Int                       @db.SmallInt
+  subtotalAmount        Int                       @map("subtotal_amount")
+  saleDiscountAmount    Int                       @default(0) @map("sale_discount_amount")
+  voucherDiscountAmount Int                       @default(0) @map("voucher_discount_amount")
+  totalAmount           Int                       @map("total_amount")
+  startAt               DateTime                  @map("start_at") @db.Timestamptz(6)
+  endAt                 DateTime                  @map("end_at") @db.Timestamptz(6)
+  blockedUntil          DateTime                  @map("blocked_until") @db.Timestamptz(6)
+  /// Cột tự sinh tstzrange(start_at, blocked_until), dùng cho exclusion constraint chống trùng lịch
+  timeRange             Unsupported("tstzrange")? @default(dbgenerated("tstzrange(start_at, blocked_until, '[)'::text)")) @map("time_range")
+  /// PENDING_PAYMENT | PENDING | CONFIRMED | COMPLETED | REJECTED | CANCELLED | EXPIRED
+  status                String                    @default("PENDING_PAYMENT") @db.VarChar(20)
+  commissionRuleId      String?                   @map("commission_rule_id") @db.Uuid
+  commissionType        String                    @map("commission_type") @db.VarChar(20)
+  commissionValue       Decimal                   @map("commission_value") @db.Decimal(12, 2)
+  commissionAmount      Int                       @map("commission_amount")
+  providerPayoutAmount  Int                       @map("provider_payout_amount")
+  payoutId              String?                   @map("payout_id") @db.Uuid
+  refundAmount          Int                       @default(0) @map("refund_amount")
+  confirmedAt           DateTime?                 @map("confirmed_at") @db.Timestamptz(6)
+  completedAt           DateTime?                 @map("completed_at") @db.Timestamptz(6)
+  cancelledAt           DateTime?                 @map("cancelled_at") @db.Timestamptz(6)
+  refundedAt            DateTime?                 @map("refunded_at") @db.Timestamptz(6)
+  cancelledBy           String?                   @map("cancelled_by") @db.Uuid
+  cancelReason          String?                   @map("cancel_reason")
+  rejectReason          String?                   @map("reject_reason")
+  createdAt             DateTime                  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime                  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order          Order                  @relation(fields: [orderId], references: [id])
+  customer       User                   @relation("BookingCustomer", fields: [customerId], references: [id])
+  provider       Provider               @relation(fields: [providerId], references: [id])
+  service        Service                @relation(fields: [serviceId], references: [id])
+  caregiver      Caregiver?             @relation(fields: [caregiverId], references: [id])
+  commissionRule CommissionRule?        @relation(fields: [commissionRuleId], references: [id])
+  payout         ProviderPayout?        @relation(fields: [payoutId], references: [id])
+  canceller      User?                  @relation("BookingCancelledBy", fields: [cancelledBy], references: [id])
+  statusHistory  BookingStatusHistory[]
+  payments       Payment[]
+  review         Review?
+
+  @@index([customerId, status])
+  @@index([providerId, status])
+  @@index([caregiverId, startAt])
+  @@index([orderId])
+  @@map("bookings")
+}
+
+model BookingStatusHistory {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bookingId  String   @map("booking_id") @db.Uuid
+  fromStatus String?  @map("from_status") @db.VarChar(20)
+  toStatus   String   @map("to_status") @db.VarChar(20)
+  /// null = hệ thống tự đổi
+  changedBy  String?  @map("changed_by") @db.Uuid
+  note       String?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [changedBy], references: [id])
+
+  @@index([bookingId])
+  @@map("booking_status_history")
+}
+
+// ===================== E. THANH TOÁN, HOA HỒNG, ĐỐI SOÁT =====================
+
+model Payment {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  orderId      String    @map("order_id") @db.Uuid
+  bookingId    String?   @map("booking_id") @db.Uuid
+  /// VNPAY | MANUAL
+  gateway      String    @db.VarChar(20)
+  /// PAYMENT | REFUND
+  type         String    @db.VarChar(20)
+  amount       Int
+  /// PENDING | SUCCEEDED | FAILED
+  status       String    @default("PENDING") @db.VarChar(20)
+  txnRef       String    @unique @map("txn_ref") @db.VarChar(50)
+  gatewayTxnNo String?   @map("gateway_txn_no") @db.VarChar(50)
+  bankCode     String?   @map("bank_code") @db.VarChar(20)
+  responseCode String?   @map("response_code") @db.VarChar(10)
+  rawResponse  Json?     @map("raw_response")
+  paidAt       DateTime? @map("paid_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  order   Order    @relation(fields: [orderId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@index([orderId])
+  @@map("payments")
+}
+
+model CommissionRule {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name          String    @db.VarChar(100)
+  providerId    String?   @map("provider_id") @db.Uuid
+  categoryId    String?   @map("category_id") @db.Uuid
+  /// PERCENT | FIXED
+  calcType      String    @map("calc_type") @db.VarChar(20)
+  rateValue     Decimal   @map("rate_value") @db.Decimal(12, 2)
+  effectiveFrom DateTime  @map("effective_from") @db.Timestamptz(6)
+  effectiveTo   DateTime? @map("effective_to") @db.Timestamptz(6)
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider Provider?        @relation(fields: [providerId], references: [id])
+  category ServiceCategory? @relation(fields: [categoryId], references: [id])
+  bookings Booking[]
+
+  @@map("commission_rules")
+}
+
+model ProviderPayout {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  providerId        String    @map("provider_id") @db.Uuid
+  periodStart       DateTime  @map("period_start") @db.Date
+  periodEnd         DateTime  @map("period_end") @db.Date
+  bookingCount      Int       @map("booking_count")
+  grossAmount       Int       @map("gross_amount")
+  commissionAmount  Int       @map("commission_amount")
+  payoutAmount      Int       @map("payout_amount")
+  /// PENDING | PAID
+  status            String    @default("PENDING") @db.VarChar(20)
+  paidAt            DateTime? @map("paid_at") @db.Timestamptz(6)
+  paidBy            String?   @map("paid_by") @db.Uuid
+  transferReference String?   @map("transfer_reference") @db.VarChar(100)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider Provider  @relation(fields: [providerId], references: [id])
+  payer    User?     @relation(fields: [paidBy], references: [id])
+  bookings Booking[]
+
+  @@unique([providerId, periodStart])
+  @@map("provider_payouts")
+}
+
+// ===================== F. MÃ GIẢM GIÁ, ĐÁNH GIÁ, CẤU HÌNH =====================
+
+model Voucher {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Lưu chữ HOA
+  code              String   @unique @db.VarChar(50)
+  name              String   @db.VarChar(150)
+  description       String?
+  /// PERCENT | FIXED
+  discountType      String   @map("discount_type") @db.VarChar(20)
+  discountValue     Decimal  @map("discount_value") @db.Decimal(12, 2)
+  maxDiscountAmount Int?     @map("max_discount_amount")
+  minOrderAmount    Int      @default(0) @map("min_order_amount")
+  /// null = dùng cho mọi đơn vị
+  providerId        String?  @map("provider_id") @db.Uuid
+  usageLimitTotal   Int?     @map("usage_limit_total")
+  usageLimitPerUser Int      @default(1) @map("usage_limit_per_user")
+  startsAt          DateTime @map("starts_at") @db.Timestamptz(6)
+  endsAt            DateTime @map("ends_at") @db.Timestamptz(6)
+  isActive          Boolean  @default(true) @map("is_active")
+  createdBy         String   @map("created_by") @db.Uuid
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  provider Provider? @relation(fields: [providerId], references: [id])
+  creator  User      @relation(fields: [createdBy], references: [id])
+  orders   Order[]
+
+  @@map("vouchers")
+}
+
+model Review {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bookingId        String   @unique @map("booking_id") @db.Uuid
+  customerId       String   @map("customer_id") @db.Uuid
+  providerId       String   @map("provider_id") @db.Uuid
+  caregiverId      String?  @map("caregiver_id") @db.Uuid
+  providerRating   Int      @map("provider_rating") @db.SmallInt
+  providerComment  String?  @map("provider_comment")
+  caregiverRating  Int?     @map("caregiver_rating") @db.SmallInt
+  caregiverComment String?  @map("caregiver_comment")
+  isHidden         Boolean  @default(false) @map("is_hidden")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  booking   Booking    @relation(fields: [bookingId], references: [id])
+  customer  User       @relation(fields: [customerId], references: [id])
+  provider  Provider   @relation(fields: [providerId], references: [id])
+  caregiver Caregiver? @relation(fields: [caregiverId], references: [id])
+
+  @@index([providerId])
+  @@index([caregiverId])
+  @@map("reviews")
+}
+
+model Wishlist {
+  customerId String   @map("customer_id") @db.Uuid
+  providerId String   @map("provider_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  customer User     @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@id([customerId, providerId])
+  @@map("wishlists")
+}
+
+model SystemSetting {
+  key         String   @id @db.VarChar(100)
+  value       Json
+  description String?
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("system_settings")
+}
