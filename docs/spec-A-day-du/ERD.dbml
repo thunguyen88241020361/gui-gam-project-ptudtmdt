@@ -1,0 +1,345 @@
+// Gửi Gắm — ERD bản A (đầy đủ) v1.0 (17/12/2026) · 20 bảng
+// Quy tắc nghiệp vụ: PROJECT_SPEC.md. Ràng buộc CHECK và exclusion constraint ghi trong note.
+
+Project GuiGam {
+  database_type: 'PostgreSQL'
+  Note: 'Sàn trung gian đặt dịch vụ chăm sóc người cao tuổi'
+}
+
+// ===================== A. TÀI KHOẢN & ĐỊA CHỈ =====================
+Table users {
+  id uuid [pk, default: `gen_random_uuid()`]
+  email varchar(255) [unique, not null]
+  password_hash text [not null]
+  full_name varchar(120) [not null]
+  phone varchar(20)
+  avatar_url text
+  role varchar(20) [not null, note: 'CUSTOMER | PROVIDER | ADMIN']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE | LOCKED']
+  locked_reason text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table administrative_units {
+  code varchar(10) [pk]
+  name varchar(100) [not null]
+  level varchar(20) [not null, note: 'PROVINCE | DISTRICT | WARD']
+  parent_code varchar(10) [ref: > administrative_units.code, note: 'NULL với cấp tỉnh']
+  Note: 'Hỗ trợ cả cơ cấu 3 cấp và 2 cấp; dữ liệu khởi tạo 2 cấp'
+}
+
+// ===================== B. ĐƠN VỊ & DỊCH VỤ =====================
+Table providers {
+  id uuid [pk]
+  owner_user_id uuid [unique, not null, ref: - users.id]
+  name varchar(150) [not null]
+  slug varchar(170) [unique]
+  logo_url text
+  cover_image_url text
+  description text
+  phone varchar(20)
+  email varchar(255)
+  head_office_address varchar(255)
+  province_code varchar(10) [ref: > administrative_units.code]
+  cancellation_policy text
+  has_insurance boolean [not null, default: false]
+  bank_name varchar(100)
+  bank_account_number varchar(30)
+  bank_account_name varchar(120)
+  status varchar(20) [not null, default: 'PENDING', note: 'PENDING | APPROVED | REJECTED']
+  rejection_reason text
+  approved_at timestamptz
+  approved_by uuid [ref: > users.id]
+  rating_avg "numeric(2,1)" [not null, default: 0]
+  rating_count int [not null, default: 0]
+  completed_booking_count int [not null, default: 0]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table provider_service_areas {
+  id uuid [pk]
+  provider_id uuid [not null, ref: > providers.id]
+  area_code varchar(10) [not null, ref: > administrative_units.code, note: 'cấp bất kỳ']
+  indexes {
+    (provider_id, area_code) [unique]
+  }
+}
+
+Table service_categories {
+  id uuid [pk]
+  name varchar(100) [not null]
+  slug varchar(120) [unique, not null]
+  description text
+  icon_url text
+  sort_order int [not null, default: 0]
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table services {
+  id uuid [pk]
+  provider_id uuid [not null, ref: > providers.id]
+  category_id uuid [not null, ref: > service_categories.id]
+  name varchar(150) [not null]
+  description text
+  image_url text
+  included_features "text[]" [not null, default: '{}']
+  pricing_unit varchar(20) [not null, note: 'HOUR | SESSION | VISIT | MONTH']
+  price int [not null, note: '>= 0']
+  duration_minutes int [note: 'bắt buộc với SESSION, VISIT']
+  min_quantity smallint [not null, default: 1]
+  max_quantity smallint
+  sale_price int [note: '< price']
+  sale_starts_at timestamptz [note: 'bắt buộc khi có sale_price']
+  sale_ends_at timestamptz [note: '> sale_starts_at']
+  is_flash_sale boolean [not null, default: false]
+  sold_count int [not null, default: 0]
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE | HIDDEN']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+// ===================== C. NHÂN VIÊN CHĂM SÓC =====================
+Table caregivers {
+  id uuid [pk]
+  provider_id uuid [not null, ref: > providers.id]
+  full_name varchar(120) [not null]
+  avatar_url text
+  gender varchar(10) [not null, note: 'MALE | FEMALE | OTHER']
+  birth_year smallint
+  years_experience smallint [not null, default: 0]
+  bio text
+  skills "text[]" [not null, default: '{}']
+  certificates "text[]" [not null, default: '{}']
+  phone varchar(20) [note: 'chỉ hiện cho khách có lịch đặt đã xác nhận']
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE | INACTIVE']
+  rating_avg "numeric(2,1)" [not null, default: 0]
+  rating_count int [not null, default: 0]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table caregiver_services {
+  caregiver_id uuid [not null, ref: > caregivers.id]
+  service_id uuid [not null, ref: > services.id]
+  indexes {
+    (caregiver_id, service_id) [pk]
+  }
+}
+
+Table caregiver_weekly_availability {
+  id uuid [pk]
+  caregiver_id uuid [not null, ref: > caregivers.id]
+  weekday smallint [not null, note: '0-6, 0 = Chủ nhật']
+  start_time time [not null]
+  end_time time [not null, note: '> start_time']
+}
+
+// ===================== D. GIỎ HÀNG, ĐƠN & LỊCH ĐẶT =====================
+Table cart_items {
+  id uuid [pk]
+  customer_id uuid [not null, ref: > users.id]
+  provider_id uuid [not null, ref: > providers.id, note: 'mọi dòng của giỏ cùng 1 đơn vị']
+  service_id uuid [not null, ref: > services.id]
+  caregiver_id uuid [ref: > caregivers.id, note: 'NULL = đơn vị phân công']
+  start_at timestamptz [not null]
+  quantity smallint [not null, default: 1]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table orders {
+  id uuid [pk]
+  order_code varchar(20) [unique, not null]
+  customer_id uuid [not null, ref: > users.id]
+  provider_id uuid [not null, ref: > providers.id]
+  payment_status varchar(30) [not null, default: 'UNPAID', note: 'UNPAID | PAID | EXPIRED | PARTIALLY_REFUNDED | REFUNDED']
+  recipient_name varchar(120) [not null]
+  recipient_birth_year smallint
+  recipient_gender varchar(10)
+  recipient_mobility_level varchar(20) [note: 'INDEPENDENT | ASSISTED | BEDRIDDEN']
+  recipient_medical_notes text
+  province_code varchar(10) [not null, ref: > administrative_units.code]
+  district_code varchar(10) [ref: > administrative_units.code, note: 'NULL với cơ cấu 2 cấp']
+  ward_code varchar(10) [not null, ref: > administrative_units.code]
+  street_address varchar(255) [not null]
+  full_address text [not null]
+  contact_name varchar(120) [not null]
+  contact_phone varchar(20) [not null]
+  customer_note text
+  list_amount int [not null]
+  sale_discount_amount int [not null, default: 0]
+  voucher_id uuid [ref: > vouchers.id]
+  voucher_code varchar(50)
+  voucher_discount_amount int [not null, default: 0]
+  total_amount int [not null, note: 'Σ bookings.total_amount']
+  free_cancel_hours smallint [not null]
+  late_cancel_refund_percent smallint [not null]
+  payment_expires_at timestamptz [not null]
+  paid_at timestamptz
+  refunded_amount int [not null, default: 0]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table bookings {
+  id uuid [pk]
+  booking_code varchar(24) [unique, not null, note: '<order_code>-<số thứ tự>']
+  order_id uuid [not null, ref: > orders.id]
+  customer_id uuid [not null, ref: > users.id]
+  provider_id uuid [not null, ref: > providers.id]
+  service_id uuid [not null, ref: > services.id]
+  caregiver_id uuid [ref: > caregivers.id]
+  service_name varchar(150) [not null]
+  pricing_unit varchar(20) [not null]
+  list_unit_price int [not null]
+  unit_price int [not null, note: 'giá áp dụng (sau giá khuyến mãi)']
+  quantity smallint [not null]
+  subtotal_amount int [not null, note: 'unit_price × quantity']
+  sale_discount_amount int [not null, default: 0]
+  voucher_discount_amount int [not null, default: 0]
+  total_amount int [not null, note: 'subtotal_amount − voucher_discount_amount']
+  start_at timestamptz [not null]
+  end_at timestamptz [not null]
+  blocked_until timestamptz [not null, note: 'end_at + booking.buffer_minutes']
+  time_range tstzrange [note: 'GENERATED ALWAYS AS tstzrange(start_at, blocked_until)']
+  status varchar(20) [not null, default: 'PENDING_PAYMENT', note: 'PENDING_PAYMENT | PENDING | CONFIRMED | COMPLETED | REJECTED | CANCELLED | EXPIRED']
+  commission_rule_id uuid [ref: > commission_rules.id]
+  commission_type varchar(20) [not null, note: 'PERCENT | FIXED']
+  commission_value "numeric(12,2)" [not null]
+  commission_amount int [not null]
+  provider_payout_amount int [not null, note: 'subtotal_amount − commission_amount']
+  payout_id uuid [ref: > provider_payouts.id]
+  refund_amount int [not null, default: 0]
+  confirmed_at timestamptz
+  completed_at timestamptz
+  cancelled_at timestamptz
+  refunded_at timestamptz
+  cancelled_by uuid [ref: > users.id]
+  cancel_reason text
+  reject_reason text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  Note: '''EXCLUDE USING gist (caregiver_id WITH =, time_range WITH &&)
+WHERE (status NOT IN ('CANCELLED','REJECTED','EXPIRED') AND caregiver_id IS NOT NULL) — cần extension btree_gist'''
+}
+
+Table booking_status_history {
+  id uuid [pk]
+  booking_id uuid [not null, ref: > bookings.id]
+  from_status varchar(20)
+  to_status varchar(20) [not null]
+  changed_by uuid [ref: > users.id, note: 'NULL = hệ thống']
+  note text
+  created_at timestamptz [not null]
+}
+
+// ===================== E. THANH TOÁN, HOA HỒNG, ĐỐI SOÁT =====================
+Table payments {
+  id uuid [pk]
+  order_id uuid [not null, ref: > orders.id]
+  booking_id uuid [ref: > bookings.id, note: 'lịch đặt được hoàn tiền']
+  gateway varchar(20) [not null, note: 'VNPAY | MANUAL']
+  type varchar(20) [not null, note: 'PAYMENT | REFUND']
+  amount int [not null, note: '> 0']
+  status varchar(20) [not null, default: 'PENDING', note: 'PENDING | SUCCEEDED | FAILED']
+  txn_ref varchar(50) [unique, not null, note: 'vnp_TxnRef']
+  gateway_txn_no varchar(50) [note: 'vnp_TransactionNo']
+  bank_code varchar(20)
+  response_code varchar(10)
+  raw_response jsonb
+  paid_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table commission_rules {
+  id uuid [pk]
+  name varchar(100) [not null]
+  provider_id uuid [ref: > providers.id]
+  category_id uuid [ref: > service_categories.id, note: 'cả hai NULL = toàn sàn']
+  calc_type varchar(20) [not null, note: 'PERCENT | FIXED']
+  rate_value "numeric(12,2)" [not null, note: '>= 0']
+  effective_from timestamptz [not null]
+  effective_to timestamptz
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  Note: 'Mặc định: 1 dòng toàn sàn, PERCENT 10'
+}
+
+Table provider_payouts {
+  id uuid [pk]
+  provider_id uuid [not null, ref: > providers.id]
+  period_start date [not null]
+  period_end date [not null]
+  booking_count int [not null]
+  gross_amount int [not null, note: 'Σ subtotal_amount']
+  commission_amount int [not null]
+  payout_amount int [not null]
+  status varchar(20) [not null, default: 'PENDING', note: 'PENDING | PAID']
+  paid_at timestamptz
+  paid_by uuid [ref: > users.id]
+  transfer_reference varchar(100)
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (provider_id, period_start) [unique]
+  }
+}
+
+// ===================== F. MÃ GIẢM GIÁ, ĐÁNH GIÁ, CẤU HÌNH =====================
+Table vouchers {
+  id uuid [pk]
+  code varchar(50) [unique, not null]
+  name varchar(150) [not null]
+  description text
+  discount_type varchar(20) [not null, note: 'PERCENT | FIXED']
+  discount_value "numeric(12,2)" [not null, note: '> 0']
+  max_discount_amount int
+  min_order_amount int [not null, default: 0]
+  provider_id uuid [ref: > providers.id, note: 'NULL = mọi đơn vị']
+  usage_limit_total int
+  usage_limit_per_user int [not null, default: 1]
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+  is_active boolean [not null, default: true]
+  created_by uuid [not null, ref: > users.id]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  Note: 'Admin phát hành, sàn chịu'
+}
+
+Table reviews {
+  id uuid [pk]
+  booking_id uuid [unique, not null, ref: - bookings.id]
+  customer_id uuid [not null, ref: > users.id]
+  provider_id uuid [not null, ref: > providers.id]
+  caregiver_id uuid [ref: > caregivers.id]
+  provider_rating smallint [not null, note: '1-5']
+  provider_comment text
+  caregiver_rating smallint [note: '1-5; bắt buộc khi có caregiver_id']
+  caregiver_comment text
+  is_hidden boolean [not null, default: false]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table wishlists {
+  customer_id uuid [not null, ref: > users.id]
+  provider_id uuid [not null, ref: > providers.id]
+  created_at timestamptz [not null]
+  indexes {
+    (customer_id, provider_id) [pk]
+  }
+}
+
+Table system_settings {
+  key varchar(100) [pk]
+  value jsonb [not null]
+  description text
+  updated_at timestamptz [not null]
+}

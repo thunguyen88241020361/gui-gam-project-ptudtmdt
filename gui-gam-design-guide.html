@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gửi Gắm · Hướng dẫn thiết kế UI/UX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue-50:#EEF4FA;--blue-100:#DCE9F5;--blue-200:#C3D7EA;--blue-500:#527FA8;--blue-600:#315F91;--blue-700:#2A5480;--blue-800:#22446A;
+    --slate-50:#F5F8FC;--slate-100:#EDF2F7;--slate-200:#E1E8F0;--slate-300:#CBD5E0;--slate-400:#94A3B4;--slate-500:#6B7A8B;--slate-600:#5B6B7C;--slate-700:#435466;--slate-900:#263747;
+    --green-600:#2F855A;--green-700:#276E4B;--green-100:#DCEFE3;--amber-500:#E3A63B;--amber-700:#946619;--amber-100:#FAEFD9;--red-600:#C53030;--red-700:#A82828;--red-100:#F8DEDE;--red-300:#E5A3A3;--orange-100:#FBE9DE;--orange-500:#D9773E;--orange-700:#A35424;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--slate-700);background:var(--slate-50);font-size:15px;line-height:1.6}
+  a{color:var(--blue-600)}
+  .wrap{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+  nav.toc{position:sticky;top:0;height:100vh;overflow:auto;background:#fff;border-right:1px solid var(--slate-200);padding:24px 16px}
+  nav.toc .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--slate-900);margin-bottom:20px}
+  nav.toc a{display:block;padding:7px 10px;border-radius:8px;text-decoration:none;color:var(--slate-700);font-size:14px;font-weight:500}
+  nav.toc a:hover{background:var(--blue-50);color:var(--blue-600)}
+  main{padding:40px 56px 80px;max-width:1120px}
+  h1{font-size:36px;line-height:1.25;color:var(--slate-900);margin:0 0 8px}
+  h2{font-size:26px;color:var(--slate-900);margin:56px 0 8px;padding-top:8px;border-top:1px solid var(--slate-200)}
+  h3{font-size:18px;color:var(--slate-900);margin:28px 0 10px}
+  .lead{font-size:17px;color:var(--slate-600);margin:0 0 8px}
+  .muted{color:var(--slate-500);font-size:14px}
+  code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:var(--slate-100);padding:2px 6px;border-radius:6px;color:var(--slate-900)}
+  pre{background:var(--slate-900);color:#E1E8F0;padding:16px 18px;border-radius:12px;overflow:auto;font-size:13px;line-height:1.55}
+  pre code{background:none;color:inherit;padding:0}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--slate-200);border-radius:12px;overflow:hidden;font-size:14px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--slate-200);vertical-align:top}
+  th{background:var(--slate-50);color:var(--slate-600);font-weight:600;font-size:13px}
+  tr:last-child td{border-bottom:none}
+  .card{background:#fff;border:1px solid var(--slate-200);border-radius:16px;padding:24px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+  .sw{border-radius:12px;overflow:hidden;border:1px solid var(--slate-200);background:#fff}
+  .sw .c{height:64px}
+  .sw .t{padding:8px 10px;font-size:12px;line-height:1.45}
+  .sw .t b{display:block;color:var(--slate-900);font-size:13px}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{display:inline-flex;align-items:center;gap:8px;font:600 15px/1 'Be Vietnam Pro',sans-serif;padding:13px 20px;border-radius:10px;border:1.5px solid transparent;cursor:pointer}
+  .btn-primary{background:var(--blue-600);color:#fff;box-shadow:0 2px 8px rgba(49,95,145,.25)}.btn-cta{background:linear-gradient(to bottom,var(--blue-500),var(--blue-700));color:#fff;font-weight:700;font-size:16px;min-height:50px;box-shadow:0 8px 20px rgba(49,95,145,.40),inset 0 1px 0 rgba(255,255,255,.18)}.btn-danger-fill{background:var(--red-600);color:#fff;box-shadow:0 6px 16px rgba(197,48,48,.30)}.btn-primary:hover{background:var(--blue-700)}
+  .btn-secondary{background:#fff;color:var(--blue-600);border-color:var(--blue-600)}
+  .btn-ghost{background:transparent;color:var(--slate-700)}
+  .btn-danger{background:#fff;color:var(--red-600);border-color:var(--red-300)}
+  .btn-success{background:var(--green-600);color:#fff}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .tag{display:inline-block;background:var(--blue-50);color:var(--blue-700);font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px}
+  .badge{display:inline-block;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+  .b-pending{background:var(--amber-100);color:var(--amber-700)}.b-confirmed{background:var(--blue-100);color:var(--blue-700)}.b-done{background:var(--green-100);color:var(--green-700)}.b-cancel{background:var(--slate-200);color:var(--slate-600)}.b-pay{background:var(--orange-100);color:var(--orange-700)}.b-reject{background:var(--red-100);color:var(--red-700)}
+  .field{display:flex;flex-direction:column;gap:6px;min-width:260px}
+  .field label{font-size:14px;font-weight:500;color:var(--slate-700)}
+  .field input{font:400 15px 'Be Vietnam Pro',sans-serif;padding:12px 14px;border:1px solid var(--slate-300);border-radius:10px;color:var(--slate-900);outline:none}
+  .field input:focus,.field input.focus{border:2px solid var(--blue-600);padding:11px 13px}
+  .field input.err{border:2px solid var(--red-600);padding:11px 13px}
+  .field .hint{font-size:13px;color:var(--slate-500)}.field .hint.err{color:var(--red-600)}
+  .type-row{display:grid;grid-template-columns:200px 1fr;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--slate-200)}
+  .type-row:last-child{border-bottom:none}
+  .demo-hero{border-radius:16px;padding:40px;color:#fff;background:linear-gradient(135deg,var(--blue-800),var(--blue-500))}
+  .demo-hero h3{color:#fff;font-size:30px;margin:0 0 8px}
+  .note{background:var(--amber-100);color:#946619;border-radius:10px;padding:12px 14px;font-size:14px}
+  .do,.dont{border-radius:12px;padding:14px 16px;font-size:14px}
+  .do{background:var(--green-100);color:#276E4B}.dont{background:var(--red-100);color:#A82828}
+  .do b,.dont b{display:block;margin-bottom:4px}
+  .shadow-demo{height:80px;border-radius:16px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--slate-600)}
+  .radius-demo{height:64px;background:var(--blue-100);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--blue-800);font-weight:600}
+  .static-mock{background:#fff;border:1px solid var(--slate-200);border-radius:16px;overflow:hidden}
+  .static-mock .bar{height:44px;border-bottom:1px solid var(--slate-200);display:flex;align-items:center;padding:0 16px;gap:8px;font-weight:700;color:var(--slate-900)}
+  .static-mock .pagehead{background:var(--blue-50);padding:28px 32px}
+  .static-mock .pagehead small{color:var(--slate-500)}
+  .static-mock .pagehead h4{margin:6px 0 0;font-size:26px;color:var(--slate-900)}
+  .static-mock .body{display:grid;grid-template-columns:200px 1fr;gap:28px;padding:28px 32px}
+  .static-mock .side a{display:block;font-size:13px;padding:6px 10px;border-left:2px solid var(--slate-200);text-decoration:none;color:var(--slate-600)}
+  .static-mock .side a.on{border-color:var(--blue-600);color:var(--blue-600);font-weight:600}
+  .static-mock .foot{height:44px;background:var(--slate-900)}
+  details{background:#fff;border:1px solid var(--slate-200);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+  details summary{font-weight:600;color:var(--slate-900);cursor:pointer}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}nav.toc{position:static;height:auto}main{padding:24px 16px}.g3,.g4,.g5{grid-template-columns:repeat(2,1fr)}.type-row{grid-template-columns:1fr}.static-mock .body{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc">
+  <div class="logo"><svg width="32" height="32" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#315F91"/><path d="M18 26s-7-4.2-7-9.2A4 4 0 0 1 18 14a4 4 0 0 1 7 2.8C25 21.8 18 26 18 26z" fill="#fff"/></svg>Gửi Gắm</div>
+  <a href="#tong-quan">1. Tổng quan</a>
+  <a href="#mau-sac">2. Màu sắc</a>
+  <a href="#chu">3. Kiểu chữ</a>
+  <a href="#khoang-cach">4. Khoảng cách & bố cục</a>
+  <a href="#bo-goc">5. Bo góc & đổ bóng</a>
+  <a href="#component">6. Component</a>
+  <a href="#icon">7. Icon & hình ảnh</a>
+  <a href="#ux">8. Nguyên tắc UX</a>
+  <a href="#ngon-ngu">9. Giọng văn & định dạng</a>
+  <a href="#responsive">10. Responsive</a>
+  <a href="#trang-tinh">11. Trang tĩnh</a>
+  <a href="#code">12. Code (Tailwind)</a>
+</nav>
+<main>
+
+<section id="tong-quan">
+  <h1>Hướng dẫn thiết kế UI/UX · Gửi Gắm</h1>
+  <p class="lead">Website đặt dịch vụ chăm sóc người lớn tuổi: tìm kiếm, so sánh giá, đặt lịch và đánh giá các đơn vị cung cấp.</p>
+  <p class="muted">Phiên bản 1.1 · 12/2026 · Tone A · Calm Blue · Thiết kế gốc trên Figma: <a href="https://www.figma.com/design/o3wgXdbbUehoM0Jx6kdky0">Gửi Gắm - Thiết kế giao diện</a></p>
+  <div class="grid g3" style="margin-top:20px">
+    <div class="card"><h3 style="margin-top:0">Tin cậy</h3><p class="muted" style="margin:0">Xanh dương làm màu chủ đạo, nhiều khoảng trắng, thông tin rõ ràng. Luôn hiển thị dấu "Đã xác minh", số sao và số lượt đánh giá.</p></div>
+    <div class="card"><h3 style="margin-top:0">Dễ đọc, dễ dùng</h3><p class="muted" style="margin:0">Chữ đủ lớn, độ tương phản cao, nút bấm to. Người dùng gồm cả người con 30–50 tuổi lẫn người lớn tuổi.</p></div>
+    <div class="card"><h3 style="margin-top:0">Ấm áp, tôn trọng</h3><p class="muted" style="margin:0">Lời văn thân thiện, xưng hô lịch sự. Khẩu hiệu: <i>"Trao gửi yêu thương, gắn kết an tâm"</i>.</p></div>
+  </div>
+</section>
+
+<section id="mau-sac">
+  <h2>2. Màu sắc</h2>
+  <p class="muted">Bảng màu <b>Tone A · Calm Blue</b>. Mã màu được ghi đè vào tên màu của Tailwind (blue, slate, green, amber, red, orange) trong <code>tailwind.config</code> (mục 12), nên khi code vẫn dùng đúng tên class Tailwind. Không dùng màu Tailwind gốc.</p>
+  <h3>Màu chủ đạo (xanh dương)</h3>
+  <div class="grid g5">
+    <div class="sw"><div class="c" style="background:#315F91"></div><div class="t"><b>Primary</b>#315F91<br><code>blue-600</code><br>Nút chính, link, giá tiền</div></div>
+    <div class="sw"><div class="c" style="background:#2A5480"></div><div class="t"><b>Primary hover</b>#2A5480<br><code>blue-700</code><br>Hover, chữ trên nền nhạt</div></div>
+    <div class="sw"><div class="c" style="background:#527FA8"></div><div class="t"><b>Primary phụ</b>#527FA8<br><code>blue-500</code><br>Đầu gradient nút CTA</div></div>
+    <div class="sw"><div class="c" style="background:#22446A"></div><div class="t"><b>Gradient đầu</b>#22446A<br><code>blue-800</code></div></div>
+    <div class="sw"><div class="c" style="background:#DCE9F5"></div><div class="t"><b>Blue 100</b>#DCE9F5<br><code>blue-100</code><br>Nền icon, ảnh chờ</div></div>
+    <div class="sw"><div class="c" style="background:#EEF4FA"></div><div class="t"><b>Blue 50</b>#EEF4FA<br><code>blue-50</code><br>Nền mục đang chọn, tag</div></div>
+    <div class="sw"><div class="c" style="background:#C3D7EA"></div><div class="t"><b>Blue 200</b>#C3D7EA<br><code>blue-200</code><br>Avatar mặc định</div></div>
+  </div>
+  <h3>Màu trung tính (chữ, nền, viền)</h3>
+  <div class="grid g5">
+    <div class="sw"><div class="c" style="background:#263747"></div><div class="t"><b>Tiêu đề / Footer</b>#263747<br><code>slate-900</code></div></div>
+    <div class="sw"><div class="c" style="background:#435466"></div><div class="t"><b>Chữ thân bài</b>#435466<br><code>slate-700</code></div></div>
+    <div class="sw"><div class="c" style="background:#5B6B7C"></div><div class="t"><b>Chữ phụ</b>#5B6B7C<br><code>slate-600</code></div></div>
+    <div class="sw"><div class="c" style="background:#6B7A8B"></div><div class="t"><b>Chữ mờ / chú thích</b>#6B7A8B<br><code>slate-500</code></div></div>
+    <div class="sw"><div class="c" style="background:#94A3B4"></div><div class="t"><b>Placeholder</b>#94A3B4<br><code>slate-400</code></div></div>
+    <div class="sw"><div class="c" style="background:#CBD5E0"></div><div class="t"><b>Viền ô nhập</b>#CBD5E0<br><code>slate-300</code></div></div>
+    <div class="sw"><div class="c" style="background:#E1E8F0"></div><div class="t"><b>Viền thẻ / đường kẻ</b>#E1E8F0<br><code>slate-200</code></div></div>
+    <div class="sw"><div class="c" style="background:#EDF2F7"></div><div class="t"><b>Nền phụ</b>#EDF2F7<br><code>slate-100</code></div></div>
+    <div class="sw"><div class="c" style="background:#F5F8FC"></div><div class="t"><b>Nền trang</b>#F5F8FC<br><code>slate-50</code></div></div>
+    <div class="sw"><div class="c" style="background:#FFFFFF"></div><div class="t"><b>Nền thẻ</b>#FFFFFF<br><code>white</code></div></div>
+  </div>
+  <h3>Màu trạng thái</h3>
+  <div class="grid g4">
+    <div class="sw"><div class="c" style="background:#2F855A"></div><div class="t"><b>Thành công</b>#2F855A <code>green-600</code><br>Nền #DCEFE3 · chữ #276E4B<br>Hoàn thành, rẻ nhất, đã xác minh</div></div>
+    <div class="sw"><div class="c" style="background:#E3A63B"></div><div class="t"><b>Cảnh báo / Sao</b>#E3A63B <code>amber-500</code><br>Nền #FAEFD9 · chữ #946619<br>Chờ xác nhận, ngôi sao đánh giá</div></div>
+    <div class="sw"><div class="c" style="background:#C53030"></div><div class="t"><b>Lỗi / Nguy hiểm</b>#C53030 <code>red-600</code><br>Nền #F8DEDE · chữ #A82828<br>Hủy, từ chối, lỗi nhập liệu</div></div>
+    <div class="sw"><div class="c" style="background:#315F91"></div><div class="t"><b>Thông tin</b>#315F91 <code>blue-600</code><br>Nền #DCE9F5 · chữ #2A5480<br>Đã xác nhận, ghi chú</div></div>
+    <div class="sw"><div class="c" style="background:#D9773E"></div><div class="t"><b>Khuyến mãi</b>#D9773E <code>orange-500</code><br>Nền #FBE9DE · chữ #A35424<br>Flash sale, chờ thanh toán</div></div>
+    <div class="sw"><div class="c" style="background:#C53030"></div><div class="t"><b>Nhãn giảm giá</b>#C53030 <code>red-600</code><br>Chữ trắng<br>Nhãn % giảm trên thẻ gói</div></div>
+  </div>
+  <h3>Gradient (banner trang chủ, trang đăng nhập)</h3>
+  <div class="demo-hero"><h3>Chăm sóc tận tâm cho người thân yêu của bạn</h3><div style="color:#DCE9F5">linear-gradient(135deg, #22446A, #527FA8) · Tailwind: <code style="background:rgba(255,255,255,.15);color:#fff">bg-gradient-to-br from-blue-800 to-blue-500</code></div></div>
+  <h3>Quy tắc dùng màu</h3>
+  <ul>
+    <li>Mỗi màn hình chỉ có <b>1 nút chính</b> cho hành động chính; ở các bước của luồng đặt lịch, nút này dùng kiểu <b>Primary CTA</b> (mục 6). Các hành động khác dùng nút viền hoặc nút chữ.</li>
+    <li>Giá tiền dùng <b>blue-600, chữ đậm</b>. Giá rẻ nhất khi so sánh dùng <b>green-600</b> trên nền green-100.</li>
+    <li>Không dùng màu khác ngoài bảng này. Màu cam chỉ dùng cho flash sale và trạng thái chờ thanh toán. Không tự thêm tím, hồng...</li>
+    <li>Trạng thái luôn có <b>màu kèm chữ</b>, không chỉ dùng màu (người mù màu vẫn hiểu).</li>
+  </ul>
+</section>
+
+<section id="chu">
+  <h2>3. Kiểu chữ</h2>
+  <p>Font: <b>Be Vietnam Pro</b> (Google Fonts, hỗ trợ tiếng Việt rất tốt). Chỉ dùng 4 độ đậm: <b>400 Regular · 500 Medium · 600 SemiBold · 700 Bold</b>. Tên các kiểu chữ dưới đây trùng với Text styles trong Figma.</p>
+  <div class="card">
+    <div class="type-row"><div class="muted">Display · 52/64 · Bold<br>Điện thoại: 30/38</div><div style="font-size:52px;line-height:64px;font-weight:700;color:#263747">Chăm sóc tận tâm</div></div>
+    <div class="type-row"><div class="muted">Heading 1 · 32/40 · Bold<br>Điện thoại: 24</div><div style="font-size:32px;line-height:40px;font-weight:700;color:#263747">Lịch hẹn của tôi</div></div>
+    <div class="type-row"><div class="muted">Heading 2 · 24/32 · Bold<br>Điện thoại: 22</div><div style="font-size:24px;line-height:32px;font-weight:700;color:#263747">Đơn vị được đánh giá cao</div></div>
+    <div class="type-row"><div class="muted">Heading 3 · 20/28 · Bold</div><div style="font-size:20px;line-height:28px;font-weight:700;color:#263747">Thông tin lịch đặt</div></div>
+    <div class="type-row"><div class="muted">Title · 17/24 · SemiBold</div><div style="font-size:17px;line-height:24px;font-weight:600;color:#263747">Chăm sóc tại nhà · 4 giờ</div></div>
+    <div class="type-row"><div class="muted">Body · 15/22 · Regular</div><div style="font-size:15px;line-height:22px">Hủy trước giờ bắt đầu 24 giờ được hoàn 100%.</div></div>
+    <div class="type-row"><div class="muted">Body Medium · 15/22 · Medium</div><div style="font-size:15px;line-height:22px;font-weight:500">Phường Tân Hưng, TP. Hồ Chí Minh</div></div>
+    <div class="type-row"><div class="muted">Small · 14/20 · Regular</div><div style="font-size:14px;line-height:20px">Nhân viên: Trần Thị Mai</div></div>
+    <div class="type-row"><div class="muted">Caption · 13/18 · Regular</div><div style="font-size:13px;line-height:18px;color:#6B7A8B">GG261219-A7K2-1</div></div>
+    <div class="type-row"><div class="muted">Label · 12/16 · SemiBold</div><div style="font-size:12px;line-height:16px;font-weight:600">Chờ xác nhận</div></div>
+    <div class="type-row"><div class="muted">Price · 20/28 · Bold · blue-600</div><div style="font-size:20px;line-height:28px;font-weight:700;color:#315F91">162.000đ/giờ</div></div>
+  </div>
+  <p class="muted">Chữ nhỏ nhất là <b>12px</b>, chỉ dùng cho badge và chú thích. Đoạn văn dài (trang tĩnh) dùng <b>16px</b>, line-height 1.6, mỗi dòng tối đa khoảng 75 ký tự (khung chữ rộng ≤ 760px).</p>
+</section>
+
+<section id="khoang-cach">
+  <h2>4. Khoảng cách & bố cục</h2>
+  <table>
+    <tr><th>Thành phần</th><th>Desktop</th><th>Điện thoại</th></tr>
+    <tr><td>Hệ đơn vị</td><td colspan="2">Bội số của 4px: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 56 · 80</td></tr>
+    <tr><td>Khung nội dung</td><td>Rộng tối đa 1280px, lề 2 bên 80px (màn 1440)</td><td>Lề 2 bên 16px</td></tr>
+    <tr><td>Khoảng cách giữa các section</td><td>80px trên/dưới</td><td>28px trên/dưới</td></tr>
+    <tr><td>Padding trong thẻ (card)</td><td>24px (form lớn: 28px)</td><td>16px</td></tr>
+    <tr><td>Khoảng cách giữa các thẻ</td><td>16–24px</td><td>12px</td></tr>
+    <tr><td>Khoảng cách tiêu đề → nội dung</td><td>16–20px</td><td>12–16px</td></tr>
+    <tr><td>Header</td><td>Cao 76px, nền trắng, viền dưới slate-200</td><td>Cao 60px, logo + giỏ hàng + nút ☰</td></tr>
+    <tr><td>Thanh tab dưới đáy</td><td>—</td><td>Cao 64px: Trang chủ · Tìm kiếm · Lịch đặt · Tài khoản</td></tr>
+    <tr><td>Trang quản lý (đơn vị, admin)</td><td>Sidebar rộng 264px nền trắng + thanh trên cao 84px, nội dung padding 32px, nền slate-50</td><td>Header + thanh tab riêng của vai trò</td></tr>
+    <tr><td>Khung đọc văn bản (trang tĩnh)</td><td>Tối đa 760px</td><td>100%</td></tr>
+  </table>
+</section>
+
+<section id="bo-goc">
+  <h2>5. Bo góc & đổ bóng</h2>
+  <div class="grid g5">
+    <div><div class="radius-demo" style="border-radius:999px">999px</div><p class="muted">Tag, badge, chip</p></div>
+    <div><div class="radius-demo" style="border-radius:8px">8px</div><p class="muted">Nút nhỏ, checkbox (4–5px)</p></div>
+    <div><div class="radius-demo" style="border-radius:10px">10px</div><p class="muted">Nút, ô nhập</p></div>
+    <div><div class="radius-demo" style="border-radius:12px">12px</div><p class="muted">Ảnh, thẻ con</p></div>
+    <div><div class="radius-demo" style="border-radius:16px">16px</div><p class="muted">Thẻ, khung form (modal: 24px)</p></div>
+  </div>
+  <h3>Đổ bóng: dùng rất ít, chủ yếu dùng viền</h3>
+  <div class="grid g4">
+    <div><div class="shadow-demo" style="border:1px solid #E1E8F0">Mặc định: viền, không bóng</div></div>
+    <div><div class="shadow-demo" style="box-shadow:0 8px 24px rgba(15,23,42,.08)">Nổi nhẹ: khung đặt lịch</div><p class="muted">0 8px 24px rgba(15,23,42,.08)</p></div>
+    <div><div class="shadow-demo" style="box-shadow:0 12px 32px rgba(15,23,42,.25)">Nổi rõ: ô tìm kiếm trên banner</div><p class="muted">0 12px 32px rgba(15,23,42,.25)</p></div>
+    <div><div class="shadow-demo" style="box-shadow:0 24px 48px rgba(38,55,71,.25)">Popup / modal</div><p class="muted">0 24px 48px rgba(38,55,71,.25)</p></div>
+  </div>
+  <h3>Bóng của nút (tông xanh của màu chính)</h3>
+  <div class="grid g3">
+    <div><div class="shadow-demo" style="box-shadow:0 2px 8px rgba(49,95,145,.25)">Nút Primary</div><p class="muted">0 2px 8px rgba(49,95,145,.25)</p></div>
+    <div><div class="shadow-demo" style="box-shadow:0 8px 20px rgba(49,95,145,.40)">Nút Primary CTA</div><p class="muted">0 8px 20px rgba(49,95,145,.40), inset 0 1px 0 rgba(255,255,255,.18)</p></div>
+    <div><div class="shadow-demo" style="box-shadow:0 6px 16px rgba(197,48,48,.30)">Nút nguy hiểm nền đỏ</div><p class="muted">0 6px 16px rgba(197,48,48,.30)</p></div>
+  </div>
+</section>
+
+<section id="component">
+  <h2>6. Component</h2>
+  <h3>Nút bấm</h3>
+  <div class="card">
+    <div class="row">
+      <button class="btn btn-cta">Đặt ngay</button>
+      <button class="btn btn-primary">Xem chi tiết</button>
+      <button class="btn btn-secondary">Thêm vào giỏ</button>
+      <button class="btn btn-ghost">Đăng nhập</button>
+      <button class="btn btn-danger">Hủy lịch</button>
+      <button class="btn btn-danger-fill">Xác nhận hủy</button>
+      <button class="btn btn-success">Duyệt đối tác</button>
+      <button class="btn btn-primary" disabled>Thanh toán</button>
+    </div>
+    <p class="muted" style="margin-bottom:0"><b>Primary CTA</b> dùng cho nút hành động chính của từng bước: Tìm kiếm, Đặt ngay, Tiến hành thanh toán, Thanh toán qua VNPay, Thanh toán lại, Xem lịch hẹn của tôi, nút Đăng nhập/Đăng ký trong form. Gradient blue-500 → blue-700, chữ 16px Bold, cao 50px, mỗi màn hình tối đa 1 nút.<br>Các nút khác: padding 20px ngang · chữ 15px SemiBold · bo 10px · cao tối thiểu 44px · chữ không xuống dòng. Bước xác nhận cuối của thao tác nguy hiểm dùng nút nền đỏ. Nút không bấm được: mờ 40%. Thứ tự trong nhóm nút: phụ ở trái, chính ở phải.</p>
+  </div>
+  <h3>Ô nhập liệu</h3>
+  <div class="card">
+    <div class="row" style="align-items:flex-start">
+      <div class="field"><label>Họ và tên *</label><input value="Nguyễn Văn Bình"><span class="hint">Mặc định</span></div>
+      <div class="field"><label>Số điện thoại *</label><input class="focus" value="0901 234 567"><span class="hint">Đang nhập (focus)</span></div>
+      <div class="field"><label>Email</label><input class="err" value="thuha@"><span class="hint err">Email chưa đúng định dạng</span></div>
+    </div>
+    <p class="muted" style="margin-bottom:0">Ô cao 44px, bo 10px, icon trong ô màu blue-600. Checkbox 18px (bật: nền blue-600), radio 20px, toggle bật nền blue-600. Nhãn luôn nằm <b>trên</b> ô (không dùng placeholder thay nhãn). Trường bắt buộc có dấu <b>*</b>. Lỗi hiện ngay dưới ô, chữ đỏ, nói rõ cách sửa.</p>
+  </div>
+  <h3>Tag & trạng thái lịch đặt</h3>
+  <div class="card">
+    <div class="row"><span class="tag">Chăm sóc tại nhà</span><span class="tag">Điều dưỡng</span><span class="tag">Vật lý trị liệu</span></div>
+    <div class="row" style="margin-top:14px"><span class="badge b-pay">Chờ thanh toán</span><span class="badge b-pending">Chờ xác nhận</span><span class="badge b-confirmed">Đã xác nhận</span><span class="badge b-done">Hoàn thành</span><span class="badge b-reject">Bị từ chối</span><span class="badge b-cancel">Đã hủy</span><span class="badge b-cancel">Hết hạn</span></div>
+    <p class="muted" style="margin-bottom:0">Luồng trạng thái: <b>Chờ thanh toán → Chờ xác nhận → Đã xác nhận → Hoàn thành</b>; nhánh rẽ: Hết hạn (quá hạn thanh toán), Bị từ chối (đơn vị từ chối hoặc quá hạn xác nhận), Đã hủy (khách hoặc admin hủy). Mã trạng thái: <code>PENDING_PAYMENT</code> · <code>PENDING</code> · <code>CONFIRMED</code> · <code>COMPLETED</code> · <code>REJECTED</code> · <code>CANCELLED</code> · <code>EXPIRED</code>.</p>
+  </div>
+  <h3>Thẻ (card)</h3>
+  <div class="grid g2">
+    <div class="card" style="display:flex;gap:16px"><div style="width:96px;height:96px;border-radius:12px;background:#DCE9F5;flex:none"></div><div><div style="font-weight:700;font-size:17px;color:#263747">An Tâm Care</div><div style="font-size:14px"><span style="color:#E3A63B">★</span> <b>4.8</b> <span class="muted">(126 đánh giá)</span></div><div class="muted">Phường Tân Hưng, TP.HCM</div><div><span class="muted">Từ</span> <b style="color:#315F91;font-size:17px">180.000đ/giờ</b></div></div></div>
+    <div class="card"><b style="color:#263747">Quy tắc thẻ</b><ul class="muted" style="margin:8px 0 0;padding-left:18px"><li>Nền trắng, viền 1px slate-200, bo 16px</li><li>Thẻ đang chọn: viền 2px blue-600, nền blue-50</li><li>Ảnh chưa có: ô blue-100 + icon ảnh blue-400</li><li>Gói đang giảm giá: giá gốc gạch ngang slate-400, giá giảm blue-600 Bold, nhãn % giảm nền red-600, nhãn Flash sale nền orange-500</li></ul></div>
+  </div>
+  <h3>Header, Footer & Sidebar (dùng chung)</h3>
+  <table>
+    <tr><th></th><th>Header</th><th>Footer</th><th>Sidebar (đơn vị, admin)</th></tr>
+    <tr><td>Nền</td><td>Trắng, viền dưới slate-200</td><td>slate-900 (#263747)</td><td>Trắng, viền phải slate-200, rộng 264px</td></tr>
+    <tr><td>Nội dung</td><td>Logo · Trang chủ · Dịch vụ · Nhà cung cấp · So sánh giá · Hướng dẫn · Đăng nhập / Đăng ký (khi đã đăng nhập: giỏ hàng kèm số lượng, thông báo, avatar + menu Hồ sơ cá nhân, Lịch hẹn của tôi, Yêu thích, Đăng xuất)</td><td>Giới thiệu ngắn · Dịch vụ · Hỗ trợ (FAQ, Chính sách hủy lịch, Liên hệ) · Hotline, email hotro@guigam.vn</td><td>Logo + tên vai trò · menu các trang 08.x hoặc 07.x · số việc chờ xử lý (badge đỏ) · Đăng xuất</td></tr>
+    <tr><td>Mục đang ở</td><td>Chữ blue-600, SemiBold</td><td>Tiêu đề cột trắng SemiBold, link slate-400</td><td>Nền blue-50, chữ blue-600 SemiBold, bo 12px</td></tr>
+  </table>
+</section>
+
+<section id="icon">
+  <h2>7. Icon & hình ảnh</h2>
+  <ul>
+    <li>Bộ icon: <b>Lucide</b> (<code>lucide-react</code>), nét 2px, bo tròn. Kích thước: 14–16 (trong chữ), 18–20 (trong nút, ô nhập), 22–26 (icon minh họa).</li>
+    <li>Icon minh họa đặt trong ô vuông bo 12–14px, nền blue-100, icon blue-600.</li>
+    <li>Ảnh: ưu tiên ảnh thật về chăm sóc, gia đình, người lớn tuổi <b>vui vẻ, khỏe mạnh, được tôn trọng</b>. Không dùng ảnh bệnh viện u ám hoặc người già yếu ớt, cô đơn.</li>
+    <li>Ảnh bo góc 12–16px, tỉ lệ 16:9 hoặc 4:3. Luôn có thuộc tính <code>alt</code> mô tả ảnh.</li>
+    <li>Logo: ô vuông bo góc xanh blue-600 + trái tim trắng, đi kèm chữ "Gửi Gắm" Bold.</li>
+  </ul>
+</section>
+
+<section id="ux">
+  <h2>8. Nguyên tắc UX</h2>
+  <div class="grid g2">
+    <div class="do"><b>✓ Nên</b>Nút và vùng bấm cao tối thiểu 44px. Cỡ chữ thân bài ≥ 15px.</div>
+    <div class="dont"><b>✗ Không nên</b>Chữ xám nhạt trên nền trắng, chữ nhỏ hơn 12px, nút nhỏ sát nhau.</div>
+    <div class="do"><b>✓ Nên</b>Hỏi xác nhận trước hành động khó hoàn tác: hủy lịch, từ chối đơn, khóa tài khoản.</div>
+    <div class="dont"><b>✗ Không nên</b>Hủy ngay khi bấm 1 lần, không có cách quay lại.</div>
+    <div class="do"><b>✓ Nên</b>Luôn cho biết điều gì vừa xảy ra: thông báo "Đã lưu", "Đặt lịch thành công", trạng thái đang tải.</div>
+    <div class="dont"><b>✗ Không nên</b>Bấm nút mà không có phản hồi, trang trắng khi đang tải.</div>
+    <div class="do"><b>✓ Nên</b>Trang trống có lời giải thích và nút hành động: "Bạn chưa có lịch hẹn nào · Tìm dịch vụ".</div>
+    <div class="dont"><b>✗ Không nên</b>Để trống trơn hoặc chỉ ghi "Không có dữ liệu".</div>
+    <div class="do"><b>✓ Nên</b>Hiển thị rõ giá, số tiền được giảm, chính sách hủy (hoàn 100% nếu hủy trước giờ bắt đầu ≥ 24 giờ, sau đó hoàn 50%) <b>trước</b> khi khách bấm thanh toán.</div>
+    <div class="dont"><b>✗ Không nên</b>Để khách tới bước cuối mới biết tổng tiền hoặc điều kiện hoàn tiền.</div>
+  </div>
+  <h3>Khả năng tiếp cận (accessibility)</h3>
+  <ul>
+    <li>Độ tương phản chữ/nền đạt chuẩn WCAG AA (≥ 4.5:1). Bảng màu ở mục 2 đã đạt khi dùng đúng cặp.</li>
+    <li>Mọi ô nhập có <code>&lt;label&gt;</code>. Mọi ảnh có <code>alt</code>. Icon đứng một mình có <code>aria-label</code>.</li>
+    <li>Dùng được bằng bàn phím: thấy rõ viền focus (<code>focus-visible:ring-2 ring-blue-600</code>).</li>
+  </ul>
+</section>
+
+<section id="ngon-ngu">
+  <h2>9. Giọng văn & định dạng</h2>
+  <table>
+    <tr><th>Nội dung</th><th>Cách viết</th><th>Tránh</th></tr>
+    <tr><td>Xưng hô với người dùng</td><td>"bạn"; trong thông báo cá nhân: "chị Thu Hà", "anh Quân"</td><td>"mày", "quý khách" lặp quá nhiều</td></tr>
+    <tr><td>Người được chăm sóc</td><td>"người lớn tuổi", "người cao tuổi", "người thân", "Ông / Bà ..."</td><td>"người già", "cụ già", "bệnh nhân" (trừ ngữ cảnh y tế)</td></tr>
+    <tr><td>Giá tiền</td><td><code>180.000đ</code>, <code>180.000đ/giờ</code>, <code>13,2 triệu</code></td><td>180000 VND, 180k, 180,000đ</td></tr>
+    <tr><td>Ngày</td><td><code>T2, 21/12/2026</code> · <code>Thứ Hai, 21/12/2026</code></td><td>2026-12-21, 12/21/2026</td></tr>
+    <tr><td>Giờ</td><td><code>08:00 – 12:00</code> (gạch dài –, 24 giờ)</td><td>8am-12pm, 8h-12h</td></tr>
+    <tr><td>Số điện thoại</td><td><code>0901 234 567</code></td><td>0901234567</td></tr>
+    <tr><td>Nút bấm</td><td>Động từ rõ ràng: "Đặt lịch ngay", "Gửi đánh giá", "Xem chi tiết"</td><td>"OK", "Submit", "Click vào đây"</td></tr>
+    <tr><td>Thông báo lỗi</td><td>Nói rõ lỗi + cách sửa: "Số điện thoại cần đủ 10 chữ số"</td><td>"Lỗi!", "Invalid input"</td></tr>
+  </table>
+  <p class="muted">Giọng văn: thân thiện, ấm áp, tôn trọng, ngắn gọn. Tiếng Việt có dấu đầy đủ, viết hoa chữ cái đầu câu (không VIẾT HOA TOÀN BỘ).</p>
+</section>
+
+<section id="responsive">
+  <h2>10. Responsive</h2>
+  <table>
+    <tr><th>Mốc (Tailwind)</th><th>Độ rộng</th><th>Bố cục</th></tr>
+    <tr><td>mặc định</td><td>&lt; 640px</td><td>Điện thoại: 1 cột, lề 16px, menu ☰, thanh điều hướng dưới đáy, nút hành động chính dính đáy màn hình</td></tr>
+    <tr><td><code>sm</code> / <code>md</code></td><td>≥ 640 / 768px</td><td>Máy tính bảng: 2 cột cho danh sách thẻ</td></tr>
+    <tr><td><code>lg</code></td><td>≥ 1024px</td><td>Desktop: header đầy đủ, bộ lọc bên trái, khung đặt lịch bên phải</td></tr>
+    <tr><td><code>xl</code></td><td>≥ 1280px</td><td>Khung nội dung tối đa 1280px, căn giữa</td></tr>
+  </table>
+  <p class="muted">Thiết kế theo hướng <b>mobile-first</b>: viết class cho điện thoại trước, thêm <code>md:</code>, <code>lg:</code> cho màn lớn. Kiểm tra ở 390px (iPhone) và 1440px.</p>
+</section>
+
+<section id="trang-tinh">
+  <h2>11. Hướng dẫn riêng cho trang tĩnh</h2>
+  <p>Áp dụng cho: Giới thiệu, Cẩm nang, FAQ, Chính sách hủy lịch, Điều khoản, Bảo mật, Liên hệ.</p>
+  <h3>Đường dẫn (đã thống nhất, không đổi)</h3>
+  <table>
+    <tr><th>Trang</th><th>URL</th><th>File trong project</th></tr>
+    <tr><td>Về Gửi Gắm</td><td><code>/gioi-thieu</code></td><td><code>app/gioi-thieu/page.tsx</code></td></tr>
+    <tr><td>Câu hỏi thường gặp</td><td><code>/hoi-dap</code></td><td><code>app/hoi-dap/page.tsx</code></td></tr>
+    <tr><td>Cẩm nang chăm sóc</td><td><code>/cam-nang</code>, <code>/cam-nang/[slug]</code></td><td><code>app/cam-nang/page.tsx</code>, <code>app/cam-nang/[slug]/page.tsx</code></td></tr>
+    <tr><td>Chính sách hủy lịch & hoàn tiền</td><td><code>/chinh-sach-huy-lich</code></td><td><code>app/chinh-sach-huy-lich/page.tsx</code></td></tr>
+    <tr><td>Điều khoản sử dụng</td><td><code>/dieu-khoan</code></td><td><code>app/dieu-khoan/page.tsx</code></td></tr>
+    <tr><td>Chính sách bảo mật</td><td><code>/bao-mat</code></td><td><code>app/bao-mat/page.tsx</code></td></tr>
+    <tr><td>Liên hệ</td><td><code>/lien-he</code></td><td><code>app/lien-he/page.tsx</code></td></tr>
+  </table>
+  <h3>Bố cục mẫu</h3>
+  <div class="static-mock">
+    <div class="bar">Header (dùng chung, không tự làm lại)</div>
+    <div class="pagehead"><small>Trang chủ / Chính sách hủy lịch</small><h4>Chính sách hủy lịch & hoàn tiền</h4><small>Cập nhật lần cuối: 12/12/2026</small></div>
+    <div class="body">
+      <div class="side"><a class="on" href="#">1. Phạm vi áp dụng</a><a href="#">2. Thời hạn hủy miễn phí</a><a href="#">3. Phí hủy muộn</a><a href="#">4. Hoàn tiền</a></div>
+      <div><b style="color:#263747">1. Phạm vi áp dụng</b><p class="muted">Nội dung văn bản 16px, line-height 1.6, khung tối đa 760px…</p></div>
+    </div>
+    <div class="foot"></div>
+  </div>
+  <ul>
+    <li><b>Đầu trang:</b> dải nền blue-50, breadcrumb, tiêu đề trang 32px Bold. Trang chính sách thêm "Cập nhật lần cuối".</li>
+    <li><b>Trang chính sách, điều khoản dài:</b> mục lục bên trái (desktop), đánh số mục 1, 2, 3…</li>
+    <li><b>FAQ:</b> nhóm câu hỏi theo chủ đề (Đặt lịch, Thanh toán, Hủy lịch, Đối tác), dạng đóng/mở (accordion):</li>
+  </ul>
+  <details open><summary>Tôi có thể hủy lịch miễn phí không?</summary><p class="muted" style="margin:8px 0 0">Có. Mỗi đơn vị có thời hạn hủy miễn phí riêng (6–24 giờ trước giờ hẹn), hiển thị ở trang chi tiết và bước thanh toán.</p></details>
+  <details><summary>Nhân viên chăm sóc có được xác minh không?</summary></details>
+  <ul>
+    <li><b>Cẩm nang:</b> danh sách bài dạng lưới thẻ (ảnh 16:9 + tiêu đề + mô tả 2 dòng + ngày); trang bài viết khung 760px.</li>
+    <li><b>Liên hệ:</b> form (Họ tên, SĐT, Email, Nội dung) theo mẫu ô nhập ở mục 6, bên cạnh là hotline, email, địa chỉ.</li>
+    <li>Cuối mỗi trang tĩnh nên có lời kêu gọi: "Tìm dịch vụ chăm sóc phù hợp" (nút primary dẫn về <code>/</code>).</li>
+  </ul>
+</section>
+
+<section id="code">
+  <h2>12. Code (Next.js + Tailwind CSS)</h2>
+  <h3>Bảng tra class thường dùng</h3>
+  <table>
+    <tr><th>Thành phần</th><th>Class Tailwind</th></tr>
+    <tr><td>Nền trang</td><td><code>bg-slate-50 text-slate-700</code></td></tr>
+    <tr><td>Khung nội dung</td><td><code>mx-auto max-w-7xl px-4 lg:px-20</code></td></tr>
+    <tr><td>Tiêu đề trang</td><td><code>text-2xl md:text-[32px] font-bold text-slate-900</code></td></tr>
+    <tr><td>Thẻ</td><td><code>rounded-2xl border border-slate-200 bg-white p-4 md:p-6</code></td></tr>
+    <tr><td>Nút Primary CTA</td><td><code>inline-flex min-h-[50px] items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-gradient-to-b from-blue-500 to-blue-700 px-5 text-[16px] font-bold text-white shadow-[0_8px_20px_rgba(49,95,145,.40),inset_0_1px_0_rgba(255,255,255,.18)]</code></td></tr>
+    <tr><td>Nút chính</td><td><code>inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-[10px] bg-blue-600 px-5 text-[15px] font-semibold text-white shadow-[0_2px_8px_rgba(49,95,145,.25)] hover:bg-blue-700</code></td></tr>
+    <tr><td>Nút phụ</td><td><code>rounded-[10px] border-[1.5px] border-blue-600 bg-white px-5 py-3 font-semibold text-blue-600</code></td></tr>
+    <tr><td>Ô nhập</td><td><code>w-full rounded-[10px] border border-slate-300 px-3.5 py-3 focus:border-2 focus:border-blue-600 focus:outline-none</code></td></tr>
+    <tr><td>Badge trạng thái</td><td><code>inline-flex shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold</code> + màu theo mục 6</td></tr>
+    <tr><td>Tag</td><td><code>rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700</code></td></tr>
+    <tr><td>Giá tiền</td><td><code>font-bold text-blue-600</code></td></tr>
+    <tr><td>Dải đầu trang tĩnh</td><td><code>bg-blue-50 py-10</code></td></tr>
+  </table>
+  <h3>Bảng màu Calm Blue trong Tailwind</h3>
+<pre><code>// tailwind.config.ts
+export default {
+  content: ["./src/**/*.{ts,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        blue:   { 50:"#EEF4FA",100:"#DCE9F5",200:"#C3D7EA",300:"#9DBBD8",400:"#7A9FC2",500:"#527FA8",600:"#315F91",700:"#2A5480",800:"#22446A",900:"#1B3654" },
+        slate:  { 50:"#F5F8FC",100:"#EDF2F7",200:"#E1E8F0",300:"#CBD5E0",400:"#94A3B4",500:"#6B7A8B",600:"#5B6B7C",700:"#435466",800:"#33455A",900:"#263747" },
+        green:  { 50:"#EEF7F1",100:"#DCEFE3",200:"#BFE0CB",500:"#3A9A69",600:"#2F855A",700:"#276E4B" },
+        red:    { 50:"#FCF0F0",100:"#F8DEDE",200:"#F0C4C4",300:"#E5A3A3",500:"#D04545",600:"#C53030",700:"#A82828" },
+        amber:  { 50:"#FDF7EC",100:"#FAEFD9",200:"#F3DDB2",500:"#E3A63B",600:"#C98D27",700:"#946619" },
+        orange: { 50:"#FDF3EC",100:"#FBE9DE",200:"#F3CDB5",500:"#D9773E",600:"#C2662F",700:"#A35424" },
+      },
+    },
+  },
+};</code></pre>
+  <h3>Nạp font trong Next.js</h3>
+<pre><code>// app/layout.tsx
+import { Be_Vietnam_Pro } from "next/font/google";
+
+const font = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+});
+
+export default function RootLayout({ children }) {
+  return (
+    &lt;html lang="vi"&gt;
+      &lt;body className={`${font.className} bg-slate-50 text-slate-700`}&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}</code></pre>
+  <h3>Khung một trang tĩnh</h3>
+<pre><code>// app/hoi-dap/page.tsx   (Header và Footer đã có sẵn trong layout chung)
+export const metadata = { title: "Câu hỏi thường gặp · Gửi Gắm" };
+
+export default function Page() {
+  return (
+    &lt;&gt;
+      &lt;section className="bg-blue-50 py-10"&gt;
+        &lt;div className="mx-auto max-w-7xl px-4 lg:px-20"&gt;
+          &lt;p className="text-sm text-slate-500"&gt;Trang chủ / Câu hỏi thường gặp&lt;/p&gt;
+          &lt;h1 className="mt-1 text-2xl font-bold text-slate-900 md:text-[32px]"&gt;Câu hỏi thường gặp&lt;/h1&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section className="mx-auto max-w-[760px] px-4 py-12 text-base leading-relaxed"&gt;
+        {/* Nội dung */}
+      &lt;/section&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+  <div class="note"><b>Quan trọng:</b> Không tự tạo Header, Footer, màu hoặc font mới. Dùng component có sẵn trong project và đúng các class ở bảng trên để mọi trang đồng bộ.</div>
+</section>
+
+</main>
+</div>
+</body>
+</html>
