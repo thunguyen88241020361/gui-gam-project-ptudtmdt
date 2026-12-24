@@ -8,8 +8,8 @@
 | Tài liệu | Nội dung |
 |---|---|
 | [`CLAUDE.md`](CLAUDE.md) | Bối cảnh dự án, phạm vi 30 trang, luồng nghiệp vụ, cách làm việc |
-| [`DESIGN.md`](DESIGN.md) | Quy tắc thiết kế UI/UX (tone Calm Blue) |
-| [`gui-gam-design-guide.html`](gui-gam-design-guide.html) | Hướng dẫn thiết kế bản trực quan |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | Quy tắc thiết kế UI/UX (tone Calm Blue) |
+| [`docs/gui-gam-design-guide.html`](docs/gui-gam-design-guide.html) | Hướng dẫn thiết kế bản trực quan |
 | [`docs/DANH_SACH_TRANG.md`](docs/DANH_SACH_TRANG.md) | Danh sách 30 trang, URL, nội dung và mức ưu tiên |
 | [`docs/spec-A-day-du/PROJECT_SPEC.md`](docs/spec-A-day-du/PROJECT_SPEC.md) | Đặc tả cơ sở dữ liệu (20 bảng) và quy tắc nghiệp vụ |
 | [`docs/spec-A-day-du/ERD.dbml`](docs/spec-A-day-du/ERD.dbml) | Sơ đồ ERD (DBML, kèm ảnh và file draw.io) |
