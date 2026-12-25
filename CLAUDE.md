@@ -5,7 +5,7 @@
 - Đồ án môn học, nhóm 4 người, **hạn 3 tuần**. AI viết code chính; nhóm lên ý tưởng, cài môi trường, chạy thử, giám sát.
 - Giao diện **tiếng Việt**, responsive (desktop + điện thoại).
 - **Đặc tả dữ liệu và nghiệp vụ: `docs/spec-A-day-du/PROJECT_SPEC.md`** (bản A, 20 bảng). Khi tài liệu này và đặc tả khác nhau, làm theo đặc tả.
-- **Quy tắc thiết kế: đọc `DESIGN.md` trước khi làm bất kỳ giao diện nào.** Bản trực quan: `gui-gam-design-guide.html`. Danh sách trang: `docs/DANH_SACH_TRANG.md`.
+- **Quy tắc thiết kế: đọc `docs/DESIGN.md` trước khi làm bất kỳ giao diện nào.** Bản trực quan: `docs/gui-gam-design-guide.html`. Danh sách trang: `docs/DANH_SACH_TRANG.md`.
 - Thiết kế Figma: https://www.figma.com/design/o3wgXdbbUehoM0Jx6kdky0 (tone Calm Blue; trang Design System gồm Màu sắc, Kiểu chữ, Components; đủ 30 trang bên dưới, mỗi trang có bản desktop 1440 và điện thoại 390).
 
 ## Công nghệ
