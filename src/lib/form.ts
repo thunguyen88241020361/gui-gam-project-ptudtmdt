@@ -33,12 +33,12 @@ export const optionalPhoneSchema = z
   .transform((s) => s.replace(/[\s.]/g, ""))
   .refine((s) => s === "" || /^0\d{9,10}$/.test(s), "Số điện thoại cần 10–11 chữ số, bắt đầu bằng 0");
 
-/** Đường dẫn ảnh không bắt buộc */
+/** Đường dẫn ảnh không bắt buộc: link https:// hoặc ảnh có sẵn trong public/images */
 export const optionalUrlSchema = z
   .string()
   .trim()
   .max(500, "Đường dẫn tối đa 500 ký tự")
-  .refine((s) => s === "" || /^https?:\/\/\S+$/.test(s), "Đường dẫn ảnh cần bắt đầu bằng https://");
+  .refine((s) => s === "" || /^(https?:\/\/|\/images\/)\S+$/.test(s), "Đường dẫn ảnh cần bắt đầu bằng https://");
 
 /** Ô nhập nhiều dòng → mảng (mỗi dòng hoặc mỗi dấu phẩy một mục) */
 export function splitList(s: string | undefined | null, max = 20): string[] {

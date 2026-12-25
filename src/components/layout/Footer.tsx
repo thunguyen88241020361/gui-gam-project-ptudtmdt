@@ -37,7 +37,7 @@ export function Footer() {
       <div className="container-page grid gap-8 py-12 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <div className="flex items-center gap-2.5">
-            <LogoMark />
+            <LogoMark onDark />
             <span className="text-[22px] font-bold text-white">Gửi Gắm</span>
           </div>
           <p className="mt-3 max-w-xs text-sm leading-6">

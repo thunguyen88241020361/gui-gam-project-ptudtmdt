@@ -14,6 +14,7 @@ import path from "node:path";
 import { DEFAULT_SETTINGS, SETTING_DESCRIPTIONS } from "../src/lib/settings";
 import { computeCommission, computeEndAt, computeLine } from "../src/lib/pricing";
 import { fromVnLocal, toVnDateInput } from "../src/lib/format";
+import { assignImages } from "./assign-images";
 
 const prisma = new PrismaClient();
 const ROOT = path.resolve(__dirname, "..");
@@ -646,6 +647,9 @@ async function main() {
   await prisma.wishlist.createMany({
     data: [providers[0], providers[2], providers[5]].map((p) => ({ customerId: demo.id, providerId: p.id })),
   });
+
+  // --- Gán ảnh trong public/images cho gói, đơn vị, nhân viên ---
+  await assignImages(prisma);
 
   const counts = {
     users: await prisma.user.count(), providers: await prisma.provider.count(), services: await prisma.service.count(),

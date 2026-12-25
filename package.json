@@ -10,6 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
+    "db:images": "tsx prisma/images.ts",
     "db:reset": "prisma migrate reset"
   },
   "prisma": {
