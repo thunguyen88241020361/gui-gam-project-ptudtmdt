@@ -1,14 +1,11 @@
-import { redirect } from "next/navigation";
-import { requireRole } from "@/lib/session";
+import { requireProvider } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { ManagementShell } from "@/components/layout/ManagementShell";
 import type { SidebarItem } from "@/components/layout/SidebarLinks";
 
 export default async function ProviderLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireRole("PROVIDER", "/doi-tac/lich-dat");
-  const provider = await prisma.provider.findUnique({ where: { ownerUserId: user.id } });
-  // Đơn vị chưa được duyệt chỉ xem được trạng thái chờ duyệt / bị từ chối
-  if (!provider || provider.status !== "APPROVED") redirect("/dang-ky-doi-tac");
+  // Đơn vị chưa được duyệt chỉ xem được trạng thái chờ duyệt / bị từ chối (/dang-ky-doi-tac)
+  const { user, provider } = await requireProvider();
   const pending = await prisma.booking.count({ where: { providerId: provider.id, status: "PENDING" } });
 
   const items: SidebarItem[] = [

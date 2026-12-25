@@ -98,3 +98,9 @@ export function removeDiacritics(s: string): string {
 export function formatRating(value: unknown): string {
   return Number(value ?? 0).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
+
+/** "YYYY-MM-DDTHH:mm" theo giờ Việt Nam (dùng cho input type=datetime-local) */
+export function toVnDateTimeInput(date: Date | null | undefined): string {
+  if (!date) return "";
+  return `${toVnDateInput(date)}T${formatTime(date)}`;
+}

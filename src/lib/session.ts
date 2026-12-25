@@ -35,3 +35,26 @@ export async function getCustomerOrNull(): Promise<SessionUser | null> {
   const user = await getCurrentUser();
   return user?.role === "CUSTOMER" ? user : null;
 }
+
+/** Trang đối tác: bắt buộc đăng nhập PROVIDER và đơn vị đã được duyệt. */
+export async function requireProvider(callbackUrl = "/doi-tac/lich-dat") {
+  const user = await requireRole("PROVIDER", callbackUrl);
+  const provider = await prisma.provider.findUnique({ where: { ownerUserId: user.id } });
+  if (!provider || provider.status !== "APPROVED") redirect("/dang-ky-doi-tac");
+  return { user, provider };
+}
+
+/** Server action của đối tác: trả null khi không phải đối tác đã được duyệt. */
+export async function getProviderOrNull() {
+  const user = await getCurrentUser();
+  if (user?.role !== "PROVIDER") return null;
+  const provider = await prisma.provider.findUnique({ where: { ownerUserId: user.id } });
+  if (!provider || provider.status !== "APPROVED") return null;
+  return { user, provider };
+}
+
+/** Server action của admin */
+export async function getAdminOrNull(): Promise<SessionUser | null> {
+  const user = await getCurrentUser();
+  return user?.role === "ADMIN" ? user : null;
+}
