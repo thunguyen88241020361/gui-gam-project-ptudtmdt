@@ -97,6 +97,7 @@ Nút giả lập đi qua đúng hàm ghi nhận thanh toán của IPN và chỉ 
 | `npm run build` | Build như trên Vercel |
 | `npm run db:migrate` | Tạo migration mới sau khi sửa `prisma/schema.prisma` (chỉ trưởng nhóm) |
 | `npm run db:seed` | Nạp lại dữ liệu mẫu |
+| `npm run db:images` | Gán ảnh trong `public/images` vào database, không xóa dữ liệu (xem [cách đặt tên](public/images/README.md)); thêm `-- --thu` để chỉ xem trước |
 
 ## Cấu trúc thư mục
 ```

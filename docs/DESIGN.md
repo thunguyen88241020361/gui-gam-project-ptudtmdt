@@ -83,7 +83,7 @@ Luồng chính: Chờ thanh toán → Chờ xác nhận → Đã xác nhận →
 - Tag dịch vụ: `rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700`.
 - Ảnh chưa có: ô blue-100 + icon ảnh blue-400. Icon minh họa: ô bo 12px nền blue-100, icon blue-600.
 - Icon: lucide-react, nét 2px; 14–16 trong chữ, 18–20 trong nút/ô nhập, 22–26 minh họa và thanh tab.
-- Logo: ô vuông bo 10px nền blue-600 + trái tim trắng, chữ "Gửi Gắm" Bold 22px.
+- Logo: biểu tượng ngôi nhà + đôi tay (`public/images/logo-mark.png`, 44px; trên nền tối đặt trong ô trắng bo 10px), chữ "Gửi Gắm" Bold 22px.
 - Thanh tiến trình đặt lịch: desktop dùng stepper 4 bước (xong: chấm green-600 có dấu tick; hiện tại: blue-600; chưa tới: slate-200); mobile dùng 4 vạch ngang.
 - Bảng (trang quản lý): tiêu đề cột 13px SemiBold slate-500 viết hoa, dòng cao tối thiểu 64px, kẻ ngang slate-200.
 - Header, Footer, Sidebar, Tab bar, Modal dùng chung, không tạo lại. Footer nền slate-900, email hotro@guigam.vn.
